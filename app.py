@@ -13,15 +13,36 @@ import charts
 import strategy as s
 
 GITHUB_URL = "https://github.com/duarterito/value-momentum-app"
+APP_URL = "https://value-momentum-app.streamlit.app"
 NOTEBOOK_NAME = "value_momentum_backtest.ipynb"
+COURSE = "2270 Financial Modeling"
+GROUP = "Group D"
+TEAM = [  # alphabetical by first name
+    ("Albert Sylvester", "80755"),
+    ("Alex Broedbek", "82472"),
+    ("Alexander Elgazar", "79070"),
+    ("Derek Lesbats", "72502"),
+    ("Duarte Rito Mota Pinto", "79894"),
+    ("Joao Ferreira Gomes", "56544"),
+]
 
-st.set_page_config(page_title="Value & Momentum", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Value & Momentum · Nova SBE", layout="wide", initial_sidebar_state="expanded")
 st.markdown(
     """
     <style>
-      .block-container { padding-top: 2.75rem; padding-bottom: 3rem; max-width: 1240px; }
-      [data-testid="stMetricValue"] { font-size: 1.55rem; }
-      [data-testid="stSidebar"] [data-testid="stCaptionContainer"] { margin-top: -0.4rem; }
+      section[data-testid="stSidebar"] { width: 340px !important; min-width: 340px !important; }
+      .block-container { padding-top: 2.5rem; padding-bottom: 3rem; max-width: 1240px; }
+      [data-testid="stMetricValue"] { font-size: 1.6rem; }
+      .overline { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+                  color: #6B7685; margin-bottom: -0.6rem; }
+      .side-label { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+                    color: rgba(232, 237, 243, 0.55); margin: 1.1rem 0 0.1rem; }
+      .split { display: flex; height: 1.6rem; border-radius: 0.4rem; overflow: hidden;
+               font-size: 0.75rem; font-weight: 600; margin: -0.4rem 0 0.6rem; }
+      .split div { display: flex; align-items: center; justify-content: center; color: #FFFFFF;
+                   white-space: nowrap; overflow: hidden; transition: width 0.25s ease; }
+      .team { font-size: 0.82rem; line-height: 1.7; color: rgba(232, 237, 243, 0.85); }
+      .team span { color: rgba(232, 237, 243, 0.5); font-variant-numeric: tabular-nums; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -92,46 +113,82 @@ def reset() -> None:
     st.session_state.form_version += 1
 
 
-with st.sidebar:
-    st.header("Assumptions")
+def section(title: str) -> None:
+    st.markdown(f'<div class="side-label">{title}</div>', unsafe_allow_html=True)
 
-    method = st.radio(
-        "Allocation rule", s.METHODS, index=s.METHODS.index(DEFAULTS["method"]), key=key("method"),
-        help="Fixed weights is the strategy in the prospectus. Max Sharpe and Min variance choose "
-             "the VLUE weight at each rebalancing date from the previous 36 months only.",
+
+def allocation_bar(value_weight: int) -> None:
+    """Proportional bar showing the VLUE / MTUM split."""
+    def part(name: str, weight: int, color: str) -> str:
+        text = f"{name} {weight}%" if weight >= 18 else ""
+        return f'<div style="width:{weight}%;background:{color}">{text}</div>'
+    st.markdown(
+        '<div class="split">'
+        + part(s.VALUE, value_weight, charts.COLORS[s.VALUE])
+        + part(s.MOMENTUM, 100 - value_weight, charts.COLORS[s.MOMENTUM])
+        + "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+METHOD_LABELS = {s.FIXED: "Fixed", s.MAX_SHARPE: "Max Sharpe", s.MIN_VARIANCE: "Min variance"}
+COST_OPTIONS = [0, 5, 10, 25, 50]
+
+with st.sidebar:
+    st.image("assets/nova_sbe_white.png", width=150)
+
+    section("Portfolio")
+    method = st.segmented_control(
+        "Allocation rule", s.METHODS, default=DEFAULTS["method"], required=True,
+        format_func=METHOD_LABELS.get, key=key("method"), width="stretch",
+        help="Fixed is the strategy in the prospectus. Max Sharpe and Min variance choose the VLUE "
+             "weight at each rebalancing date from the previous 36 months only.",
     )
     if method == s.FIXED:
         value_weight = st.slider("VLUE weight", 0, 100, DEFAULTS["value_weight"], step=5, format="%d%%",
                                  key=key("value_weight"))
-        st.caption(f"MTUM weight: {100 - value_weight}%")
+        allocation_bar(value_weight)
     else:
         value_weight = DEFAULTS["value_weight"]
-
-    rebalancing = st.selectbox(
-        "Rebalancing", list(s.REBALANCING), index=list(s.REBALANCING).index(DEFAULTS["rebalancing"]),
-        key=key("rebalancing"),
-        help="Holdings are traded back to their target weights at these month-ends. "
-             "In between, weights drift with prices.",
-    )
-    cost_bp = st.slider(
-        "Transaction cost (bp)", 0, 100, DEFAULTS["cost_bp"], step=5, key=key("cost_bp"),
-        help="Cost per unit of turnover, in basis points. Also charged on the initial purchase, "
-             "for the strategy and for SPY.",
-    )
+        st.caption("Weights are re-estimated at each rebalancing date.")
     trend_filter = st.toggle(
         "Trend filter", DEFAULTS["trend_filter"], key=key("trend_filter"), disabled=method != s.FIXED,
         help="Faber (2007): hold each ETF only while its month-end price is above its "
              "10-month moving average, otherwise hold T-bills. Fixed weights only.",
     )
 
+    section("Trading")
+    rebalancing = st.pills(
+        "Rebalancing", list(s.REBALANCING), default=DEFAULTS["rebalancing"], required=True,
+        key=key("rebalancing"),
+        help="Holdings are traded back to their target weights at these month-ends. "
+             "In between, weights drift with prices.",
+    )
+    cost_bp = st.pills(
+        "Transaction cost", COST_OPTIONS, default=DEFAULTS["cost_bp"], required=True,
+        format_func=lambda bp: f"{bp} bp", key=key("cost_bp"),
+        help="Cost per unit of turnover, in basis points. Also charged on the initial purchase, "
+             "for the strategy and for SPY.",
+    )
+
+    section("Sample")
     period = st.select_slider(
         "Sample period", options=MONTH_ENDS, value=DEFAULTS["period"], key=key("period"),
-        format_func=lambda d: d.strftime("%b %Y"),
+        format_func=lambda d: d.strftime("%b %Y"), label_visibility="collapsed",
         help="The portfolio is bought at the end of the first month shown; the first return is the month after.",
     )
 
+    st.write("")
     st.button("Reset to base case", on_click=reset, width="stretch")
     st.caption("Base case: 50/50, quarterly, 10 bp, Feb 2014 – Dec 2025, as in the prospectus.")
+
+    section(GROUP)
+    st.markdown(
+        '<div class="team">'
+        + "<br>".join(f"{name} <span>{number}</span>" for name, number in TEAM)
+        + "</div>",
+        unsafe_allow_html=True,
+    )
 
 start, end = (pd.Timestamp(d) for d in period)
 settings = s.Settings(
@@ -145,6 +202,7 @@ settings = s.Settings(
 )
 
 # --- Header -------------------------------------------------------------------
+st.markdown(f'<div class="overline">Nova SBE · {COURSE} · {GROUP}</div>', unsafe_allow_html=True)
 st.title("Value & Momentum")
 st.caption(
     "A long-only portfolio of two US factor ETFs, VLUE (value) and MTUM (momentum), "
@@ -185,7 +243,8 @@ def delta_ratio(row: str) -> str:
     return f"{strategy_stats[row] - spy_stats[row]:+.2f} vs SPY"
 
 
-cols = st.columns(6)
+top, bottom = st.columns(3), st.columns(3)
+cols = list(top) + list(bottom)
 cols[0].metric("Return", fmt("Annualized avg. return", strategy_stats["Annualized avg. return"]),
                delta_pp("Annualized avg. return"), border=True,
                help="Annualized average return: mean monthly log return × 12.")

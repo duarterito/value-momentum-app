@@ -3,7 +3,7 @@
 Interactive backtest of a 50/50 portfolio of two US factor ETFs, **VLUE** (iShares MSCI USA Value Factor) and
 **MTUM** (iShares MSCI USA Momentum Factor), rebalanced quarterly and compared with the S&P 500 (**SPY**).
 
-Built for the 2270 Financial Modeling group assignment (Nova SBE). The app lets you change the main
+Built for the 2270 Financial Modeling group assignment at Nova School of Business and Economics. The app lets you change the main
 assumptions and see the resulting performance against the benchmark:
 
 - allocation rule: fixed weights (any VLUE/MTUM split), maximum Sharpe or minimum variance (36-month window)
@@ -12,7 +12,10 @@ assumptions and see the resulting performance against the benchmark:
 - a 10-month moving-average trend filter (Faber, 2007)
 - the sample period, within February 2014 – December 2025
 
-**Live app:** _add the Streamlit URL here_
+**Live app:** https://value-momentum-app.streamlit.app
+
+**Group D:** Albert Sylvester (80755), Alex Broedbek (82472), Alexander Elgazar (79070), Derek Lesbats (72502),
+Duarte Rito Mota Pinto (79894), Joao Ferreira Gomes (56544)
 
 ## Project structure
 
@@ -24,6 +27,7 @@ assumptions and see the resulting performance against the benchmark:
 | `value_momentum_backtest.ipynb` | The group notebook behind the prospectus |
 | `tests/test_notebook_consistency.py` | Checks that `strategy.py` reproduces the notebook's tables |
 | `.streamlit/config.toml` | Theme |
+| `assets/` | Nova SBE logo |
 
 ## Data
 
