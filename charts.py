@@ -1,0 +1,112 @@
+"""Plotly figures for the app. One restrained style shared by every chart."""
+
+from __future__ import annotations
+
+import pandas as pd
+import plotly.graph_objects as go
+
+import strategy as s
+
+COLORS = {
+    s.STRATEGY: "#1F3A5F",   # deep navy: the strategy
+    s.BENCHMARK: "#8A9099",  # grey: the benchmark
+    s.VALUE: "#6E9A78",      # muted green
+    s.MOMENTUM: "#C08552",   # muted ochre
+}
+TEXT = "#31333F"
+GRID = "#ECEEF1"
+AXIS = "#D0D3D8"
+
+
+def _style(fig: go.Figure, y_format: str | None = None, height: int = 400, log: bool = False) -> go.Figure:
+    fig.update_layout(
+        height=height,
+        margin=dict(l=0, r=0, t=36, b=0),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(size=13, color=TEXT),
+        hovermode="x unified",
+        hoverlabel=dict(bgcolor="white", bordercolor=AXIS, font_size=12),
+        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0, title_text=""),
+    )
+    fig.update_xaxes(showgrid=False, showline=True, linecolor=AXIS, ticks="outside", tickcolor=AXIS)
+    fig.update_yaxes(gridcolor=GRID, zeroline=False, tickformat=y_format,
+                     type="log" if log else "linear")
+    return fig
+
+
+def _line(x, y, name, color, width=1.6, dash=None, hover_format=".2f"):
+    return go.Scatter(x=x, y=y, name=name, mode="lines",
+                      line=dict(color=color, width=width, dash=dash),
+                      hovertemplate=f"%{{y:{hover_format}}}<extra>{name}</extra>")
+
+
+def wealth_chart(result: s.Result, label: str, show_components: bool, log: bool) -> go.Figure:
+    columns = [s.STRATEGY, s.BENCHMARK] + ([s.VALUE, s.MOMENTUM] if show_components else [])
+    fig = go.Figure()
+    for column in reversed(columns):            # draw the strategy last, on top
+        wealth = s.wealth_index(result.returns[column], result.formation)
+        name = label if column == s.STRATEGY else column
+        width = 2.4 if column == s.STRATEGY else 1.4
+        fig.add_trace(_line(wealth.index, wealth, name, COLORS[column], width))
+    fig.add_hline(y=1, line=dict(color=AXIS, width=1))
+    fig.update_layout(legend=dict(traceorder="reversed"))
+    return _style(fig, y_format=".2f", log=log)
+
+
+def drawdown_chart(result: s.Result, label: str) -> go.Figure:
+    fig = go.Figure()
+    for column in [s.BENCHMARK, s.STRATEGY]:
+        drawdown = -s.drawdown_series(result.returns[column], result.formation)
+        name = label if column == s.STRATEGY else column
+        fig.add_trace(_line(drawdown.index, drawdown, name, COLORS[column],
+                            2.0 if column == s.STRATEGY else 1.4, hover_format=".1%"))
+    fig.update_layout(legend=dict(traceorder="reversed"))
+    return _style(fig, y_format=".0%", height=340)
+
+
+def rolling_sharpe_chart(result: s.Result, label: str, window: int = 36) -> go.Figure:
+    fig = go.Figure()
+    for column in [s.BENCHMARK, s.STRATEGY]:
+        series = s.rolling_sharpe(result.returns[column], result.risk_free, window).dropna()
+        name = label if column == s.STRATEGY else column
+        fig.add_trace(_line(series.index, series, name, COLORS[column],
+                            2.0 if column == s.STRATEGY else 1.4))
+    fig.add_hline(y=0, line=dict(color=AXIS, width=1))
+    fig.update_layout(legend=dict(traceorder="reversed"))
+    return _style(fig, y_format=".1f", height=340)
+
+
+def weights_chart(result: s.Result) -> go.Figure:
+    """Weight of each ETF at month-end, before any trade."""
+    backtest = result.backtest
+    fig = go.Figure()
+    for asset in s.ASSETS:
+        fig.add_trace(_line(backtest.index, backtest["Weight before trade " + asset], asset,
+                            COLORS[asset], 1.8, hover_format=".1%"))
+    settings = result.settings
+    if settings.method == s.FIXED and not settings.trend_filter:
+        fig.add_hline(y=settings.value_weight, line=dict(color=COLORS[s.VALUE], width=1, dash="dot"))
+        if abs(settings.value_weight - 0.5) > 1e-9:
+            fig.add_hline(y=1 - settings.value_weight, line=dict(color=COLORS[s.MOMENTUM], width=1, dash="dot"))
+    fig.update_yaxes(range=[-0.03, 1.03])
+    return _style(fig, y_format=".0%", height=340)
+
+
+def turnover_chart(result: s.Result) -> go.Figure:
+    traded = result.backtest.loc[result.backtest["Turnover"] > 0, "Turnover"]
+    fig = go.Figure(go.Bar(x=traded.index, y=traded, marker_color=COLORS[s.STRATEGY],
+                           hovertemplate="%{y:.2%}<extra>Turnover</extra>"))
+    return _style(fig, y_format=".0%", height=260)
+
+
+def calendar_chart(yearly: pd.DataFrame, label: str) -> go.Figure:
+    fig = go.Figure()
+    for column in [s.STRATEGY, s.BENCHMARK]:
+        name = label if column == s.STRATEGY else column
+        fig.add_trace(go.Bar(x=yearly.index.astype(str), y=yearly[column], name=name,
+                             marker_color=COLORS[column],
+                             hovertemplate=f"%{{y:.1%}}<extra>{name}</extra>"))
+    fig.update_layout(barmode="group", bargap=0.25, bargroupgap=0.05)
+    fig.add_hline(y=0, line=dict(color=AXIS, width=1))
+    return _style(fig, y_format=".0%", height=360)
