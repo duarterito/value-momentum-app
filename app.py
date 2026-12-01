@@ -12,7 +12,7 @@ import streamlit as st
 import charts
 import strategy as s
 
-GITHUB_URL = "https://github.com/<user>/<repo>"            # TODO: replace once the repo exists
+GITHUB_URL = "https://github.com/duarterito/value-momentum-app"
 NOTEBOOK_NAME = "value_momentum_backtest.ipynb"
 
 st.set_page_config(page_title="Value & Momentum", layout="wide", initial_sidebar_state="expanded")
