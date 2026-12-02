@@ -27,7 +27,7 @@ ASSETS_DIR = Path(__file__).parent / "assets"
 TEAM = [  # (name, student number, photo); same order as the notebook
     ("João Gomes", "56544", "joao_gomes.jpg"),
     ("Derek Lesbats", "72502", "derek_lesbats.jpg"),
-    ("Alexander Elgazar", "79870", "alexander_elgazar.jpg"),
+    ("Alexander Elgazar", "79070", "alexander_elgazar.jpg"),
     ("Duarte Rito", "79894", "duarte_rito.jpg"),
     ("Albert Andersen", "80755", "albert_andersen.jpg"),
     ("Alexander Brodbeck", "82472", "alexander_brodbeck.jpg"),

@@ -16,7 +16,7 @@ assumptions and see the resulting performance against the benchmark:
 
 **Live app:** https://value-momentum-app.streamlit.app
 
-**Group D:** João Gomes (56544), Derek Lesbats (72502), Alexander Elgazar (79870), Duarte Rito (79894),
+**Group D:** João Gomes (56544), Derek Lesbats (72502), Alexander Elgazar (79070), Duarte Rito (79894),
 Albert Andersen (80755), Alexander Brodbeck (82472)
 
 ## Project structure
