@@ -84,7 +84,7 @@ st.markdown(
   h1 {{ font-weight: 800 !important; letter-spacing: -0.035em; color: #0F1B2D;
         font-size: 2.05rem !important; padding: 0.15rem 0 0.3rem !important; }}
   .overline {{ font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6B7685; }}
-  .lede {{ color: #4A5563; font-size: 0.85rem; max-width: 52rem; margin-bottom: 0.6rem; }}
+  .lede {{ color: #4A5563; font-size: 0.85rem; max-width: 60rem; margin: 0.2rem 0 1rem; }}
   .note {{ color: #2A5DB8; font-size: 0.8rem; }}
   .label {{ font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #7A8492;
             font-weight: 600; padding-top: 0.4rem; }}
@@ -121,7 +121,7 @@ st.markdown(
   .hero .big span {{ font-size: 0.85rem; font-weight: 500; color: #6B7685; letter-spacing: 0; margin-left: 0.35rem; }}
   .hero .side {{ display: flex; gap: 2.75rem; }}
   .hero .side b {{ display: block; font-size: 1.2rem; font-weight: 700; color: #0F1B2D; letter-spacing: -0.02em; }}
-  .grid {{ display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }}
+  .grid {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }}
   .card small {{ font-size: 0.7rem; color: #6B7685; }}
   .card .value {{ font-size: 1.3rem; font-weight: 700; letter-spacing: -0.03em; color: #0F1B2D; margin: 0.15rem 0 0.35rem; }}
   .chip {{ display: inline-block; font-size: 0.64rem; font-weight: 600; padding: 0.1rem 0.45rem;
@@ -162,7 +162,6 @@ st.markdown(
   .stTabs [data-baseweb="tab"] {{ height: 1.85rem; padding: 0 0.8rem; border-radius: 5px; font-size: 0.78rem; }}
   .stTabs [aria-selected="true"] {{ background: #fff; box-shadow: 0 1px 3px rgba(15,27,45,0.12); }}
   .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display: none; }}
-  @media (max-width: 1250px) {{ .grid {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
   @media (max-width: 700px) {{ .grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
   .stButton button {{ border-radius: 6px; font-size: 0.8rem; }}
   [data-baseweb="select"] > div {{ border-radius: 6px; font-size: 0.8rem; }}
@@ -290,7 +289,7 @@ with panel_column, st.container(key="panel"):
         with st.container(key="trend"):
             text_col, toggle_col = st.columns([4, 1], vertical_alignment="center")
             text_col.markdown("**Trend filter**  \n"
-                              '<span class="hint">Move to T-bills below the moving average</span>',
+                              '<span class="hint">Hold T-bills when an ETF trades below its average price</span>',
                               unsafe_allow_html=True)
             trend_filter = toggle_col.toggle("Trend filter", BASE.trend_filter, key=key("trend_filter"),
                                              label_visibility="collapsed")
@@ -298,17 +297,17 @@ with panel_column, st.container(key="panel"):
                 moving_average_window = st.segmented_control(
                     "Moving average", MOVING_AVERAGE_WINDOWS, default=BASE.moving_average_window,
                     required=True, format_func=lambda m: f"{m} m", key=key("ma_window"), width="stretch",
-                    help="Length of the moving average, in months. Faber (2007) uses 10.",
+                    help="Months used for the average price. Faber (2007) uses 10.",
                 )
     else:
         value_weight = int(BASE.value_weight * 100)
-        goal = "maximize the Sharpe ratio" if method == s.MAX_SHARPE else "minimize volatility"
-        html(f'<div class="hint">VLUE weight re-estimated at each rebalancing date to {goal} '
-             "over the previous months only.</div>")
+        goal = "the best return per unit of risk" if method == s.MAX_SHARPE else "the lowest risk"
+        html(f'<div class="hint">At each rebalancing the split is reset to give {goal}, '
+             "based only on past returns.</div>")
         estimation_window = st.segmented_control(
             "Estimation window", ESTIMATION_WINDOWS, default=BASE.estimation_window, required=True,
             format_func=lambda m: f"{m} m", key=key("estimation_window"), width="stretch",
-            help="Months of past returns used to choose the weights. The notebook uses 36.",
+            help="How many past months are used to pick the split. The notebook uses 36.",
         )
 
     label("Rebalancing")
@@ -329,7 +328,7 @@ with panel_column, st.container(key="panel"):
     end_options = [d for d in MONTH_ENDS if d >= start + pd.offsets.MonthEnd(MIN_MONTHS)]
     end = end_col.selectbox("End", end_options, index=len(end_options) - 1, key=key("end"),
                             format_func=lambda d: d.strftime("%b %Y"), label_visibility="collapsed")
-    html('<div class="hint">Bought at the end of the start month; at least 24 months.</div>')
+    html('<div class="hint">Minimum 24 months.</div>')
 
     st.button("Reset to base case", on_click=reset, width="stretch")
 
@@ -350,7 +349,6 @@ settings = s.Settings(
 
 # --- Main column ----------------------------------------------------------------------
 with main_column:
-    html(f'<div class="overline">Nova SBE · {COURSE} · {GROUP}</div>')
     st.title("Value & Momentum")
 
     try:
@@ -366,10 +364,6 @@ with main_column:
     ours, spy = stats[s.STRATEGY], stats[s.BENCHMARK]
     first_month, last_month = result.returns.index[0], result.returns.index[-1]
 
-    html(f'<div class="lede">A long-only portfolio of two US factor ETFs, VLUE and MTUM, against the S&amp;P 500. '
-         f"Monthly data, returns net of costs, {first_month:%b %Y} to {last_month:%b %Y}.</div>")
-    for note in result.notes:
-        html(f'<div class="note">{escape(note)}</div>')
 
     # Hero
     wealth, spy_wealth = 1 + ours["Cumulative return"], 1 + spy["Cumulative return"]
@@ -379,7 +373,7 @@ with main_column:
         f'{result.formation:%B %Y} is now</small><div class="big">{wealth:.2f}<span>USD</span></div></div>'
         f'<div class="side">'
         f'<div><small>SPY</small><b>{spy_wealth:.2f}</b></div>'
-        f'<div><small>Gap</small><b class="{"pos" if gap >= 0 else "neg"}">{gap:+.2f}</b></div>'
+        f'<div><small>Difference</small><b class="{"pos" if gap >= 0 else "neg"}">{gap:+.2f}</b></div>'
         f'<div><small>Alpha t-stat</small><b>{ours["Alpha t-statistic"]:.2f}</b></div>'
         f"</div></div>"
     )
@@ -393,21 +387,25 @@ with main_column:
 
     html('<div class="grid">' + "".join([
         card("Return", fmt("Annualized avg. return", ours["Annualized avg. return"]),
-             diff_chip("Annualized avg. return", True), "Annualized average return: mean monthly log return × 12."),
+             diff_chip("Annualized avg. return", True), "Average return per year."),
         card("Volatility", fmt("Annualized volatility", ours["Annualized volatility"]),
              diff_chip("Annualized volatility", True, lower_is_better=True),
-             "Annualized volatility: standard deviation of monthly returns × √12."),
+             "How much returns swing in a year. Lower means a calmer ride."),
         card("Sharpe ratio", fmt("Sharpe ratio", ours["Sharpe ratio"]), diff_chip("Sharpe ratio", False),
-             "Annualized excess return over T-bills per unit of annualized volatility."),
+             "Return above T-bills for each unit of risk. Higher is better."),
         card("Alpha", fmt("Alpha (annualized)", ours["Alpha (annualized)"]),
              chip(f"t-stat {ours['Alpha t-statistic']:.2f}"),
-             "Annualized return not explained by exposure to SPY. |t| above 2 is roughly significant at 5%."),
+             "Yearly return not explained by following the market. A t-stat beyond ±2 means it is unlikely to be luck."),
         card("Beta", fmt("Beta", ours["Beta"]), chip("vs SPY"),
-             "Sensitivity to SPY: cov / var of monthly excess returns. Not annualized."),
+             "How much the portfolio moves when SPY moves by 1%. Not annualized."),
         card("Information ratio", fmt("Information ratio", ours["Information ratio"]),
              chip(f"TE {fmt('Tracking error', ours['Tracking error'])}"),
-             "Annualized return over SPY divided by tracking error."),
+             "Extra return over SPY for each unit of difference from SPY (tracking error, TE)."),
     ]) + "</div>")
+
+    html(f'<div class="lede">Two US stock ETFs, VLUE (cheap stocks) and MTUM (recent winners), compared with '
+         f"the S&amp;P 500 (SPY). Monthly returns after trading costs, {first_month:%b %Y} to {last_month:%b %Y}."
+         + "".join(f'<br><span class="note">{escape(n)}</span>' for n in result.notes) + "</div>")
 
     with st.container(key="chart"):
         performance, risk, holdings, calendar, method_tab = st.tabs(
@@ -425,21 +423,20 @@ with main_column:
                 index=TABLE_ROWS,
             )
             html(html_table(table, highlight=name))
-            st.caption("Growth of 1 USD from the start date, net of costs; SPY, VLUE and MTUM are bought once "
-                       "with the same entry cost. Means ×12, volatilities ×√12, Sharpe and alpha over the "
-                       "3-month T-bill (FRED TB3MS, lagged one month). Beta is not annualized.")
+            st.caption("Growth of 1 USD after costs. SPY, VLUE and MTUM are bought once and held. "
+                       "The risk-free rate is the 3-month US T-bill. Beta is not annualized.")
 
         with risk:
             left, right = st.columns(2, gap="large")
             with left:
-                label("Drawdown from previous peak")
+                label("Fall from previous peak")
                 st.plotly_chart(charts.drawdown_chart(result, name), config=PLOT_CONFIG)
             with right:
-                label("Rolling 36-month Sharpe ratio")
+                label("Sharpe ratio over the past 3 years")
                 if len(result.returns) > 36:
                     st.plotly_chart(charts.rolling_sharpe_chart(result, name), config=PLOT_CONFIG)
                 else:
-                    st.caption("The sample is too short for a 36-month window.")
+                    st.caption("Needs more than 3 years of data.")
 
         with holdings:
             backtest = result.backtest
@@ -448,14 +445,14 @@ with main_column:
             html('<div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:0.3rem">'
                  + "".join([
                      card("Rebalancing dates", f"{len(rebalances)}", "", ""),
-                     card("Avg. turnover", f"{rebalances['Turnover'].mean():.2%}" if len(rebalances) else "–",
-                          chip("per rebalancing"), "Sum of absolute weight changes."),
+                     card("Traded per rebalancing", f"{rebalances['Turnover'].mean():.2%}" if len(rebalances) else "–",
+                          "", "Average share of the portfolio bought and sold."),
                      card("Total cost", f"{backtest['Cost'].sum():.2%}", chip("incl. first purchase"), ""),
                      card("Cost per year", f"{backtest['Cost'].sum() / years:.3%}", "", ""),
                  ]) + "</div>")
-            label("Weights at month-end, before trading")
+            label("Weights before each trade")
             st.plotly_chart(charts.weights_chart(result), config=PLOT_CONFIG)
-            label("Turnover at each trade")
+            label("Share of the portfolio traded")
             st.plotly_chart(charts.turnover_chart(result), config=PLOT_CONFIG)
 
         with calendar:
@@ -469,7 +466,7 @@ with main_column:
             year_table.index = year_table.index.astype(str)
             html(html_table(year_table, highlight=name))
             beat = int((yearly[s.STRATEGY] > yearly[s.BENCHMARK]).sum())
-            st.caption(f"Ahead of SPY in {beat} of {len(yearly)} calendar years. First and last years may be partial.")
+            st.caption(f"Beat SPY in {beat} of {len(yearly)} years. The first and last years may be partial.")
 
         with method_tab:
             label("Assumptions in use")
@@ -493,33 +490,27 @@ with main_column:
             frame = pd.DataFrame([(a, b) for _, a, b in rows], index=[r[0] for r in rows],
                                  columns=["This run", "Base case (prospectus)"])
             html(html_table(frame, changed=[a != b for _, a, b in rows]))
-            st.caption("Highlighted rows differ from the base case. Every setting is checked by the tests in "
-                       "the repository's tests folder.")
+            st.caption("Highlighted rows differ from the prospectus. Every setting is checked by automated tests.")
 
             st.markdown(
                 f"""
-**Data.** Daily prices adjusted for splits and dividends from Yahoo Finance (`yfinance`), converted to
-month-end prices, and the 3-month Treasury bill rate (TB3MS) from FRED. Both are downloaded when the app
-starts; no data files are stored.
+**Data.** Prices come from Yahoo Finance and the T-bill rate from FRED, both downloaded live. Prices
+include dividends.
 
-**Timing.** Monthly log returns. The portfolio is bought at the close of the start month. The T-bill rate for
-month *t* is the value published for month *t−1*, the trend signal used in month *t* is the one from the end of
-month *t−1*, and optimized weights use only returns up to the rebalancing date, so no decision uses future data.
+**No hindsight.** Every decision uses only information available at that time: last month's T-bill rate,
+last month's trend signal, and past returns for the optimized splits.
 
-**Trading.** Weights drift between rebalancing dates and are traded back to target at each rebalancing
-month-end, at the chosen cost per unit of turnover (sum of absolute weight changes). No trade on the last date.
-Optimized weights come from a grid search over the VLUE weight (0–100% in 0.1% steps): no shorting, no leverage.
+**Trading.** Between rebalancing dates the weights move with prices. On each rebalancing date the portfolio
+is traded back to its target, and every trade pays the transaction cost. No short selling, no borrowing.
 
-**Measures.** Average return = mean monthly log return × 12; volatility = monthly standard deviation × √12.
-Sharpe = annualized mean excess return / annualized volatility of excess returns. Beta = cov / var of monthly
-excess returns against SPY, not annualized. Alpha = mean excess return not explained by beta, × 12.
-Information ratio = annualized return over SPY / tracking error.
+**Measures.** Returns and volatility are per year. Sharpe ratio = return above T-bills / volatility.
+Beta = how much the portfolio moves with SPY. Alpha = return left after accounting for beta. Information
+ratio = return above SPY / tracking error.
 
-**Limitations.** Twelve years with no 2008-style bear market, one historical path, VLUE changed index in 2015,
-and two long-only US equity funds cannot diversify away market risk. Past performance does not predict future
-returns.
+**Limits.** Only 12 years of data, no crisis as deep as 2008, and both ETFs are US stocks, so they fall
+together in a crash. Past returns do not guarantee future returns.
 
-**Source.** Every calculation follows the group notebook `{NOTEBOOK_NAME}`. Code and tests:
+**Source.** Same calculations as the group notebook `{NOTEBOOK_NAME}`. Code and tests:
 [{GITHUB_URL.removeprefix("https://")}]({GITHUB_URL}).
                 """
             )
