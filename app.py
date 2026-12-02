@@ -111,7 +111,7 @@ st.markdown(
   /* allocation split */
   .split {{ display: flex; height: 1.3rem; border-radius: 4px; overflow: hidden; font-size: 0.7rem;
             font-weight: 600; }}
-  .split div {{ display: flex; align-items: center; justify-content: center; color: #fff;
+  .split div {{ display: flex; align-items: center; justify-content: center; color: #1E2A3A;
                 white-space: nowrap; overflow: hidden; transition: width 0.3s ease; }}
 
   /* hero and metric cards */
@@ -143,11 +143,12 @@ st.markdown(
 
   /* widgets */
   button[data-variant="pills"] {{ background: rgba(255,255,255,0.7); }}
-  button[data-variant="pills"][data-selected="true"] {{ background: #13243A !important; color: #fff !important;
-                                                       border-color: #13243A !important; }}
-  button[data-variant="pills"][data-selected="true"] * {{ color: #fff !important; }}
-  button[data-variant="segmented_control"][data-selected="true"] {{ background: #fff !important;
-      box-shadow: 0 1px 3px rgba(15,27,45,0.14); color: #0F1B2D !important; font-weight: 600; }}
+  button[data-variant="pills"][data-selected="true"],
+  button[data-variant="segmented_control"][data-selected="true"] {{ background: #2F6FDB !important;
+      color: #fff !important; border-color: #2F6FDB !important; font-weight: 600;
+      box-shadow: 0 1px 3px rgba(47,111,219,0.35); }}
+  button[data-variant][data-selected="true"] * {{ color: #fff !important; }}
+  button[data-variant="pills"]:hover, button[data-variant="segmented_control"]:hover {{ color: #2F6FDB; }}
   [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"] {{ display: none; }}
   .st-key-panel [role="radiogroup"]:has(button[data-variant="segmented_control"]) {{ flex-wrap: nowrap;
       background: rgba(15,27,45,0.05); border-radius: 7px; padding: 3px; gap: 2px; }}

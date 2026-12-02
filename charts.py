@@ -10,8 +10,8 @@ import strategy as s
 COLORS = {
     s.STRATEGY: "#2F6FDB",   # blue: the strategy
     s.BENCHMARK: "#98A1AD",  # grey: the benchmark
-    s.VALUE: "#4F8A6B",      # green
-    s.MOMENTUM: "#8B6BB8",   # violet
+    s.VALUE: "#8FCBA8",      # pastel green
+    s.MOMENTUM: "#B9A3E3",   # pastel violet
 }
 STRATEGY_FILL = "rgba(47, 111, 219, {a})"
 TEXT = "#5B6573"
