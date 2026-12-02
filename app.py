@@ -83,7 +83,10 @@ st.markdown(
   /* type */
   h1 {{ font-weight: 800 !important; letter-spacing: -0.035em; color: #0F1B2D;
         font-size: 2.05rem !important; padding: 0.15rem 0 0.3rem !important; }}
-  .overline {{ font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6B7685; }}
+  .titlebar {{ display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; padding: 0.15rem 0 0.3rem; }}
+  .titlebar h1 {{ padding: 0 !important; margin: 0; }}
+  .tag {{ font-size: 0.74rem; font-weight: 500; color: #2F6FDB; background: rgba(47,111,219,0.08);
+          border: 1px solid rgba(47,111,219,0.18); border-radius: 6px; padding: 0.2rem 0.6rem; }}
   .lede {{ color: #4A5563; font-size: 0.85rem; max-width: 60rem; margin: 0.2rem 0 1rem; }}
   .note {{ color: #2A5DB8; font-size: 0.8rem; }}
   .label {{ font-size: 0.82rem; color: #1E2A3A; font-weight: 600; padding-top: 0.45rem; }}
@@ -354,7 +357,7 @@ settings = s.Settings(
 
 # --- Main column ----------------------------------------------------------------------
 with main_column:
-    st.title("Value & Momentum")
+    html(f'<div class="titlebar"><h1>Value &amp; Momentum</h1><span class="tag">{COURSE} · {GROUP}</span></div>')
 
     try:
         data = load_data()
