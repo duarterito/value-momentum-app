@@ -29,7 +29,7 @@ TEAM = [  # (name, student number, photo); alphabetical by first name
     ("Alex Brodbeck", "82472", "alex_brodbeck.jpg"),
     ("Alexander Elgazar", "79070", "alexander_elgazar.jpg"),
     ("Derek Lesbats", "72502", "derek_lesbats.jpg"),
-    ("Duarte Rito Mota Pinto", "79894", None),
+    ("Duarte Rito Mota Pinto", "79894", "duarte_rito_mota_pinto.jpg"),
     ("Joao Ferreira Gomes", "56544", "joao_ferreira_gomes.jpg"),
 ]
 
@@ -56,7 +56,7 @@ GLASS = """
     backdrop-filter: blur(22px) saturate(180%);
     -webkit-backdrop-filter: blur(22px) saturate(180%);
     border: 1px solid rgba(255, 255, 255, 0.75);
-    border-radius: 18px;
+    border-radius: 10px;
     box-shadow: 0 1px 2px rgba(15, 27, 45, 0.04), 0 12px 32px rgba(15, 27, 45, 0.07),
                 inset 0 1px 0 rgba(255, 255, 255, 0.9);
 """
@@ -71,24 +71,26 @@ st.markdown(
       #EEF1F5;
   }}
   header[data-testid="stHeader"] {{ background: transparent; }}
-  .block-container {{ padding-top: 2rem; padding-bottom: 3rem; max-width: 1320px; }}
+  .block-container {{ padding: 2.25rem 2.5rem 3rem; max-width: 1760px; }}
+  [data-testid="stMainBlockContainer"] > div > [data-testid="stHorizontalBlock"] {{ gap: 2rem; }}
 
-  .st-key-panel, .st-key-chart {{ {GLASS} padding: 1.15rem 1.15rem 1.25rem; }}
+  .st-key-panel, .st-key-chart {{ {GLASS} padding: 1.25rem 1.25rem 1.4rem; }}
+  .st-key-chart {{ margin-top: 0.4rem; }}
   .st-key-panel {{ gap: 0.6rem; }}
   [data-testid="stMarkdownContainer"]:has(> div, > table) {{ margin-bottom: 0; }}
-  .glass {{ {GLASS} padding: 1.1rem 1.25rem; }}
+  .glass {{ {GLASS} padding: 1rem 1.15rem; }}
 
   /* type */
   h1 {{ font-weight: 800 !important; letter-spacing: -0.035em; color: #0F1B2D;
-        font-size: 2.75rem !important; padding: 0.1rem 0 0.35rem !important; }}
-  .overline {{ font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6B7685; }}
-  .lede {{ color: #4A5563; font-size: 0.95rem; max-width: 46rem; }}
+        font-size: 2.05rem !important; padding: 0.15rem 0 0.3rem !important; }}
+  .overline {{ font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6B7685; }}
+  .lede {{ color: #4A5563; font-size: 0.85rem; max-width: 52rem; margin-bottom: 0.6rem; }}
   .note {{ color: #8A6416; font-size: 0.8rem; }}
   .label {{ font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #7A8492;
             font-weight: 600; padding-top: 0.4rem; }}
   .row {{ display: flex; justify-content: space-between; align-items: baseline; }}
-  .row b {{ font-size: 1.05rem; color: #0F1B2D; font-weight: 700; }}
-  .hint {{ font-size: 0.75rem; color: #7A8492; line-height: 1.4; }}
+  .row b {{ font-size: 0.92rem; color: #0F1B2D; font-weight: 700; }}
+  .hint {{ font-size: 0.72rem; color: #7A8492; line-height: 1.4; }}
   .ends {{ display: flex; justify-content: space-between; font-size: 0.7rem; color: #8A94A2;
            margin-top: -0.75rem; }}
 
@@ -98,8 +100,8 @@ st.markdown(
   .brand div {{ font-size: 0.72rem; color: #5B6573; line-height: 1.3; border-left: 1px solid rgba(15,27,45,0.12);
                 padding-left: 0.75rem; }}
   .team {{ display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.15rem; }}
-  .member {{ display: flex; align-items: center; gap: 0.6rem; font-size: 0.82rem; color: #1E2A3A; }}
-  .member img, .member .initials {{ width: 28px; height: 28px; border-radius: 50%; object-fit: cover;
+  .member {{ display: flex; align-items: center; gap: 0.6rem; font-size: 0.78rem; color: #1E2A3A; }}
+  .member img, .member .initials {{ width: 26px; height: 26px; border-radius: 50%; object-fit: cover;
                                     flex-shrink: 0; box-shadow: 0 0 0 2px rgba(255,255,255,0.9); }}
   .member .initials {{ display: flex; align-items: center; justify-content: center; background: #13243A;
                        color: #fff; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; }}
@@ -107,30 +109,30 @@ st.markdown(
                              font-size: 0.78rem; }}
 
   /* allocation split */
-  .split {{ display: flex; height: 1.5rem; border-radius: 0.5rem; overflow: hidden; font-size: 0.7rem;
+  .split {{ display: flex; height: 1.3rem; border-radius: 4px; overflow: hidden; font-size: 0.7rem;
             font-weight: 600; }}
   .split div {{ display: flex; align-items: center; justify-content: center; color: #fff;
                 white-space: nowrap; overflow: hidden; transition: width 0.3s ease; }}
 
   /* hero and metric cards */
   .hero {{ display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }}
-  .hero small {{ display: block; font-size: 0.75rem; color: #6B7685; }}
-  .hero .big {{ font-size: 3.4rem; font-weight: 800; letter-spacing: -0.04em; color: #0F1B2D; line-height: 1.05; }}
-  .hero .big span {{ font-size: 1rem; font-weight: 500; color: #6B7685; letter-spacing: 0; margin-left: 0.35rem; }}
-  .hero .side {{ display: flex; gap: 2.2rem; }}
-  .hero .side b {{ display: block; font-size: 1.6rem; font-weight: 700; color: #0F1B2D; letter-spacing: -0.02em; }}
-  .grid {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; margin: 0.85rem 0; }}
-  .card small {{ font-size: 0.75rem; color: #6B7685; }}
-  .card .value {{ font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; color: #0F1B2D; margin: 0.15rem 0 0.35rem; }}
-  .chip {{ display: inline-block; font-size: 0.68rem; font-weight: 600; padding: 0.12rem 0.5rem;
-           border-radius: 999px; background: rgba(15,27,45,0.06); color: #5B6573; }}
+  .hero small {{ display: block; font-size: 0.7rem; color: #6B7685; }}
+  .hero .big {{ font-size: 2.45rem; font-weight: 800; letter-spacing: -0.04em; color: #0F1B2D; line-height: 1.05; }}
+  .hero .big span {{ font-size: 0.85rem; font-weight: 500; color: #6B7685; letter-spacing: 0; margin-left: 0.35rem; }}
+  .hero .side {{ display: flex; gap: 2.75rem; }}
+  .hero .side b {{ display: block; font-size: 1.2rem; font-weight: 700; color: #0F1B2D; letter-spacing: -0.02em; }}
+  .grid {{ display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }}
+  .card small {{ font-size: 0.7rem; color: #6B7685; }}
+  .card .value {{ font-size: 1.3rem; font-weight: 700; letter-spacing: -0.03em; color: #0F1B2D; margin: 0.15rem 0 0.35rem; }}
+  .chip {{ display: inline-block; font-size: 0.64rem; font-weight: 600; padding: 0.1rem 0.45rem;
+           border-radius: 4px; background: rgba(15,27,45,0.06); color: #5B6573; }}
   .chip.good {{ background: rgba(31,138,91,0.12); color: #1C7A51; }}
   .chip.bad {{ background: rgba(209,69,59,0.12); color: #B23A31; }}
   .pos {{ color: #1C7A51 !important; }}
   .neg {{ color: #C8402F !important; }}
 
   /* tables */
-  table.clean {{ width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }}
+  table.clean {{ width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }}
   table.clean th {{ text-align: right; font-weight: 600; color: #6B7685; font-size: 0.72rem;
                     padding: 0.45rem 0.6rem; border-bottom: 1px solid rgba(15,27,45,0.1); }}
   table.clean td {{ text-align: right; padding: 0.45rem 0.6rem; border-bottom: 1px solid rgba(15,27,45,0.05);
@@ -148,19 +150,22 @@ st.markdown(
       box-shadow: 0 1px 3px rgba(15,27,45,0.14); color: #0F1B2D !important; font-weight: 600; }}
   [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"] {{ display: none; }}
   .st-key-panel [role="radiogroup"]:has(button[data-variant="segmented_control"]) {{ flex-wrap: nowrap;
-      background: rgba(15,27,45,0.05); border-radius: 10px; padding: 3px; gap: 2px; }}
-  .st-key-panel button[data-variant="segmented_control"] {{ flex: 1 1 0; white-space: nowrap; padding: 4px 2px;
-      font-size: 0.8rem; min-height: 2rem; border: none !important; background: transparent; border-radius: 8px !important; }}
-  .st-key-panel button[data-variant="pills"] {{ padding: 2px 12px; font-size: 0.8rem; min-height: 1.9rem; }}
+      background: rgba(15,27,45,0.05); border-radius: 7px; padding: 3px; gap: 2px; }}
+  .st-key-panel button[data-variant="segmented_control"] {{ flex: 1 1 0; white-space: nowrap; padding: 4px 1px;
+      font-size: 0.72rem; letter-spacing: -0.01em; min-height: 1.85rem; border: none !important; background: transparent; border-radius: 5px !important; }}
+  .st-key-panel button[data-variant="pills"] {{ padding: 2px 11px; font-size: 0.76rem; min-height: 1.8rem;
+      border-radius: 5px !important; }}
   .st-key-trend {{ background: rgba(255,255,255,0.55); border: 1px solid rgba(15,27,45,0.08);
-                   border-radius: 12px; padding: 0.6rem 0.75rem; }}
+                   border-radius: 6px; padding: 0.6rem 0.75rem; }}
   .stTabs [data-baseweb="tab-list"] {{ gap: 0.15rem; background: rgba(15,27,45,0.05); padding: 0.25rem;
-                                       border-radius: 10px; width: fit-content; }}
-  .stTabs [data-baseweb="tab"] {{ height: 2rem; padding: 0 0.85rem; border-radius: 8px; font-size: 0.82rem; }}
+                                       border-radius: 7px; width: fit-content; }}
+  .stTabs [data-baseweb="tab"] {{ height: 1.85rem; padding: 0 0.8rem; border-radius: 5px; font-size: 0.78rem; }}
   .stTabs [aria-selected="true"] {{ background: #fff; box-shadow: 0 1px 3px rgba(15,27,45,0.12); }}
   .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display: none; }}
-  @media (max-width: 900px) {{ .grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
-                              .hero .big {{ font-size: 2.6rem; }} }}
+  @media (max-width: 1250px) {{ .grid {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
+  @media (max-width: 700px) {{ .grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+  .stButton button {{ border-radius: 6px; font-size: 0.8rem; }}
+  [data-baseweb="select"] > div {{ border-radius: 6px; font-size: 0.8rem; }}
 </style>
 """,
     unsafe_allow_html=True,
@@ -256,7 +261,7 @@ def team_html() -> str:
     return '<div class="team">' + "".join(items) + "</div>"
 
 
-panel_column, main_column = st.columns([1.18, 2.82], gap="medium")
+panel_column, main_column = st.columns([1.1, 3.2], gap="large")
 
 with panel_column, st.container(key="panel"):
     html(f'<div class="brand"><img src="{data_uri("nova_sbe_black.png")}" alt="Nova SBE">'
@@ -370,7 +375,7 @@ with main_column:
     wealth, spy_wealth = 1 + ours["Cumulative return"], 1 + spy["Cumulative return"]
     gap = wealth - spy_wealth
     html(
-        f'<div class="glass hero" style="margin-top:0.9rem"><div><small>1 USD invested in '
+        f'<div class="glass hero" style="margin-top:0.4rem"><div><small>1 USD invested in '
         f'{result.formation:%B %Y} is now</small><div class="big">{wealth:.2f}<span>USD</span></div></div>'
         f'<div class="side">'
         f'<div><small>SPY</small><b>{spy_wealth:.2f}</b></div>'
