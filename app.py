@@ -24,13 +24,13 @@ NOTEBOOK_NAME = "value_momentum_backtest.ipynb"
 COURSE = "2270 Financial Modeling"
 GROUP = "Group D"
 ASSETS_DIR = Path(__file__).parent / "assets"
-TEAM = [  # (name, student number, photo); alphabetical by first name
-    ("Albert Sylvester", "80755", "albert_sylvester.jpg"),
-    ("Alex Brodbeck", "82472", "alex_brodbeck.jpg"),
-    ("Alexander Elgazar", "79070", "alexander_elgazar.jpg"),
+TEAM = [  # (name, student number, photo); same order as the notebook
+    ("João Gomes", "56544", "joao_gomes.jpg"),
     ("Derek Lesbats", "72502", "derek_lesbats.jpg"),
-    ("Duarte Rito Mota Pinto", "79894", "duarte_rito_mota_pinto.jpg"),
-    ("Joao Ferreira Gomes", "56544", "joao_ferreira_gomes.jpg"),
+    ("Alexander Elgazar", "79870", "alexander_elgazar.jpg"),
+    ("Duarte Rito", "79894", "duarte_rito.jpg"),
+    ("Albert Andersen", "80755", "albert_andersen.jpg"),
+    ("Alexander Brodbeck", "82472", "alexander_brodbeck.jpg"),
 ]
 
 st.set_page_config(page_title="Value & Momentum · Nova SBE", layout="wide", initial_sidebar_state="collapsed")
@@ -188,6 +188,11 @@ def load_data() -> s.MarketData:
 @st.cache_data(show_spinner="Running the backtest...", max_entries=64)
 def compute(_data: s.MarketData, settings: s.Settings) -> s.Result:
     return s.run_strategy(_data, settings)
+
+
+@st.cache_data(show_spinner="Simulating 10,000 paths...", max_entries=32)
+def outlook(_result: s.Result, settings: s.Settings, years: int, initial: float, cautious: bool):
+    return s.monte_carlo(_result, years=years, initial=initial, cautious=cautious)
 
 
 # --- Small helpers ------------------------------------------------------------------
@@ -416,8 +421,8 @@ with main_column:
          + "".join(f'<br><span class="note">{escape(n)}</span>' for n in result.notes) + "</div>")
 
     with st.container(key="chart"):
-        performance, risk, holdings, calendar, method_tab = st.tabs(
-            ["Performance", "Risk", "Holdings", "Calendar years", "Methodology"]
+        performance, risk, holdings, calendar, future, method_tab = st.tabs(
+            ["Performance", "Risk", "Holdings", "Calendar years", "10-year outlook", "Methodology"]
         )
 
         with performance:
@@ -445,6 +450,32 @@ with main_column:
                     st.plotly_chart(charts.rolling_sharpe_chart(result, name), config=PLOT_CONFIG)
                 else:
                     st.caption("Needs more than 3 years of data.")
+
+            left, right = st.columns([1.6, 1], gap="large")
+            with left:
+                label("Worst fall")
+                episodes = {}
+                for column in [s.STRATEGY, s.BENCHMARK, s.VALUE, s.MOMENTUM]:
+                    e = s.worst_drawdown(result.returns[column], result.formation)
+                    episodes[name if column == s.STRATEGY else column] = [
+                        f"{e['Maximum drawdown']:.1%}", f"{e['Peak']:%b %Y}", f"{e['Trough']:%b %Y}",
+                        f"{e['Recovered']:%b %Y}" if e["Recovered"] is not None else "Not yet",
+                        str(e["Months underwater"]) if e["Months underwater"] is not None else "–",
+                    ]
+                html(html_table(pd.DataFrame(episodes, index=["Fall", "Peak", "Low", "Recovered",
+                                                              "Months underwater"]), highlight=name))
+            with right:
+                label("Do VLUE and MTUM diversify?")
+                raw, residual = s.factor_correlations(data, result.returns.index)
+                html('<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0.4rem">'
+                     + card("Correlation", f"{raw:+.2f}", chip("raw returns"),
+                            "How closely the two ETFs move together, market moves included.")
+                     + card("Correlation", f"{residual:+.2f}", chip("after removing the market"),
+                            "How the two move once the market's effect is taken out.")
+                     + "</div>")
+                st.caption("Both ETFs rise and fall with the market, so their raw correlation is high. "
+                           "Once the market is taken out, they tend to move in opposite directions, "
+                           "which is why holding both smooths the ride.")
 
         with holdings:
             backtest = result.backtest
@@ -475,6 +506,42 @@ with main_column:
             html(html_table(year_table, highlight=name))
             beat = int((yearly[s.STRATEGY] > yearly[s.BENCHMARK]).sum())
             st.caption(f"Beat SPY in {beat} of {len(yearly)} years. The first and last years may be partial.")
+
+        with future:
+            controls = st.columns([1.2, 1.6, 1.6, 2], vertical_alignment="bottom")
+            initial = controls[0].number_input("Amount invested (USD)", min_value=1_000, max_value=10_000_000,
+                                               value=100_000, step=10_000, key="mc_initial")
+            years = controls[1].segmented_control("Horizon", [5, 10, 20], default=10, required=True,
+                                                  format_func=lambda y: f"{y} years", key="mc_years")
+            scenario = controls[2].segmented_control("Expected returns", ["Historical", "Cautious"],
+                                                     default="Historical", required=True, key="mc_scenario",
+                                                     help="Cautious halves the historical return above T-bills.")
+            summary, paths = outlook(result, settings, years, float(initial), scenario == "Cautious")
+            ours_mc = summary[s.STRATEGY]
+            html('<div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + "".join([
+                card("Median outcome", f"{ours_mc['Median']:,.0f}",
+                     chip(f"{ours_mc['Median annual return']:.1%} a year"), "Half the paths end above this."),
+                card("Bad case", f"{ours_mc['Worst 5% (5th percentile)']:,.0f}", chip("worst 5%"),
+                     "Only 1 in 20 paths ends below this."),
+                card("Chance of losing money", f"{ours_mc['Probability of losing money']:.1%}", "",
+                     "Share of paths that end below the amount invested."),
+                card("Chance of beating SPY", f"{ours_mc['Probability strategy ends above SPY']:.0%}", "",
+                     "Share of paths where the strategy ends above SPY."),
+            ]) + "</div>")
+            st.plotly_chart(charts.monte_carlo_chart(paths, float(initial), name), config=PLOT_CONFIG)
+            rows = ["Worst 5% (5th percentile)", "Median", "Best 5% (95th percentile)", "Median annual return",
+                    "Probability of losing money", "Probability of a drawdown > 25%",
+                    "Probability strategy ends above SPY"]
+            mc_table = pd.DataFrame({
+                (name if c == s.STRATEGY else c): [
+                    "–" if pd.isna(summary.loc[r, c]) else
+                    f"{summary.loc[r, c]:,.0f} USD" if ("percentile" in r or r == "Median") else
+                    f"{summary.loc[r, c]:.1%}" for r in rows]
+                for c in summary.columns}, index=rows)
+            html(html_table(mc_table, highlight=name))
+            st.caption(f"10,000 simulated paths of monthly returns drawn from the history of the selected period "
+                       f"(same averages, volatility and correlation with SPY, seed 2270 as in the notebook). "
+                       f"This shows the range of outcomes, not a forecast.")
 
         with method_tab:
             label("Assumptions in use")

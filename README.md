@@ -11,12 +11,13 @@ assumptions and see the resulting performance against the benchmark:
 - transaction costs, in basis points per unit of turnover
 - a 10-month moving-average trend filter (Faber, 2007)
 - the sample period, within February 2014 – December 2025
+- the investment amount, horizon and return scenario of a 10-year Monte Carlo outlook
 - the estimation window for optimized weights (24–60 months) and the trend filter's moving average (6–12 months)
 
 **Live app:** https://value-momentum-app.streamlit.app
 
-**Group D:** Albert Sylvester (80755), Alex Brodbeck (82472), Alexander Elgazar (79070), Derek Lesbats (72502),
-Duarte Rito Mota Pinto (79894), Joao Ferreira Gomes (56544)
+**Group D:** João Gomes (56544), Derek Lesbats (72502), Alexander Elgazar (79870), Duarte Rito (79894),
+Albert Andersen (80755), Alexander Brodbeck (82472)
 
 ## Project structure
 

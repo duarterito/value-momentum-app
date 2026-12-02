@@ -123,3 +123,27 @@ def calendar_chart(yearly: pd.DataFrame, label: str) -> go.Figure:
     fig.update_layout(barmode="group", bargap=0.25, bargroupgap=0.05)
     fig.add_hline(y=0, line=dict(color=AXIS, width=1))
     return _style(fig, y_format=".0%", height=360)
+
+
+def monte_carlo_chart(paths, initial: float, label: str) -> go.Figure:
+    """Fan chart of simulated wealth for the strategy, with SPY's median for reference."""
+    import numpy as np
+
+    months = paths.shape[1]
+    years = np.arange(months + 1) / s.PERIODS_PER_YEAR
+    start = np.full((paths.shape[0], 1), initial)
+    strategy = np.hstack([start, paths[:, :, 0]])
+    spy = np.hstack([start, paths[:, :, 1]])
+    band = lambda p: np.percentile(strategy, p, axis=0)
+
+    fig = go.Figure()
+    for low, high, alpha, name in [(5, 95, 0.12, "5th–95th percentile"), (25, 75, 0.24, "25th–75th percentile")]:
+        fig.add_trace(go.Scatter(x=years, y=band(low), mode="lines", line=dict(width=0),
+                                 hoverinfo="skip", showlegend=False))
+        fig.add_trace(go.Scatter(x=years, y=band(high), mode="lines", line=dict(width=0), fill="tonexty",
+                                 fillcolor=STRATEGY_FILL.format(a=alpha), name=name, hoverinfo="skip"))
+    fig.add_trace(_line(years, band(50), f"{label} median", COLORS[s.STRATEGY], 2.4, hover_format=",.0f"))
+    fig.add_trace(_line(years, np.percentile(spy, 50, axis=0), "SPY median", COLORS[s.BENCHMARK], 1.5,
+                        dash="dot", hover_format=",.0f"))
+    fig.update_xaxes(title_text="Years", ticksuffix="")
+    return _style(fig, y_format=",.0f", height=380)

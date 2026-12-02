@@ -123,3 +123,42 @@ def test_rebalancing_matches_section_10_2(data, rebalancing, cagr, final_vlue):
     result = s.run_strategy(data, s.Settings(rebalancing=rebalancing))
     assert pct(result.statistics.loc["CAGR", s.STRATEGY]) == cagr
     assert f"{result.backtest['Weight before trade ' + s.VALUE].iloc[-1]:.1%}" == final_vlue
+
+
+def test_worst_drawdown_matches_section_6_3(data):
+    result = s.run_strategy(data, s.Settings())
+    episode = s.worst_drawdown(result.returns[s.STRATEGY], result.formation)
+    assert f"{episode['Maximum drawdown']:.1%}" == "25.2%"
+    assert f"{episode['Peak']:%b %Y}" == "Dec 2021"
+    assert f"{episode['Trough']:%b %Y}" == "Sep 2022"
+    assert f"{episode['Recovered']:%b %Y}" == "Feb 2024"
+    assert episode["Months underwater"] == 26
+    spy = s.worst_drawdown(result.returns[s.BENCHMARK], result.formation)
+    assert f"{spy['Recovered']:%b %Y}" == "Dec 2023" and spy["Months underwater"] == 24
+
+
+def test_correlations_match_section_4_4(data):
+    result = s.run_strategy(data, s.Settings())
+    raw, residual = s.factor_correlations(data, result.returns.index)
+    assert f"{raw:+.2f}" == "+0.73"
+    assert f"{residual:+.2f}" == "-0.32"
+
+
+@pytest.mark.parametrize("cautious, expected", [
+    (False, {"Worst 5% (5th percentile)": ("146,352", "170,51"), "Median": ("320,754", "364,397"),
+             "Best 5% (95th percentile)": ("702,288", "776,549"),
+             "Probability of losing money": ("0.7%", "0.2%"),
+             "Probability of a drawdown > 25%": ("33.9%", "23.0%"), "ends above": "18.8%"}),
+    (True, {"Worst 5% (5th percentile)": ("89,076", "97,551"), "Median": ("195,223", "208,468"),
+            "Best 5% (95th percentile)": ("427,439", "444,257"),
+            "Probability of losing money": ("8.2%", "5.5%"),
+            "Probability of a drawdown > 25%": ("59.1%", "50.5%"), "ends above": "32.8%"}),
+])
+def test_monte_carlo_matches_section_9(data, cautious, expected):
+    result = s.run_strategy(data, s.Settings())
+    summary, _ = s.monte_carlo(result, cautious=cautious)
+    for row, (ours, spy) in ((r, v) for r, v in expected.items() if r != "ends above"):
+        fmt = (lambda x: f"{x:,.0f}") if "percentile" in row or row == "Median" else (lambda x: f"{x:.1%}")
+        assert fmt(summary.loc[row, s.STRATEGY]) == ours, row
+        assert fmt(summary.loc[row, s.BENCHMARK]).startswith(spy), row
+    assert f"{summary.loc['Probability strategy ends above SPY', s.STRATEGY]:.1%}" == expected["ends above"]

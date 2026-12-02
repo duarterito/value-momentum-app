@@ -404,3 +404,78 @@ def rolling_sharpe(returns: pd.Series, rf: pd.Series, window: int = 36) -> pd.Se
     return (excess.rolling(window).mean() * PERIODS_PER_YEAR) / (
         excess.rolling(window).std() * np.sqrt(PERIODS_PER_YEAR)
     )
+
+
+# --- Drawdown episodes (notebook section 6.3) --------------------------------
+def worst_drawdown(returns: pd.Series, start: pd.Timestamp) -> dict:
+    """Depth, peak, trough and recovery of the deepest drawdown."""
+    wealth = wealth_index(returns, start)
+    drawdown = drawdown_series(returns, start)
+    trough = drawdown.idxmax()
+    peak = wealth[:trough].idxmax()
+    recovered = wealth[trough:][wealth[trough:] >= wealth[peak]]
+    recovery = recovered.index[0] if len(recovered) > 0 else None
+    return {
+        "Maximum drawdown": drawdown.max(),
+        "Peak": peak,
+        "Trough": trough,
+        "Recovered": recovery,
+        "Months underwater": (len(wealth[peak:recovery]) - 1) if recovery is not None else None,
+    }
+
+
+# --- Diversification (notebook section 4.4) ----------------------------------
+def factor_correlations(data: MarketData, index: pd.Index) -> tuple[float, float]:
+    """Raw and market-adjusted (residual) correlation of VLUE and MTUM monthly returns."""
+    returns = data.returns.loc[index]
+    rf = data.risk_free.loc[index]
+    raw = returns[VALUE].corr(returns[MOMENTUM])
+    *_, value_residuals = alpha_beta(returns[VALUE], returns[BENCHMARK], rf)
+    *_, momentum_residuals = alpha_beta(returns[MOMENTUM], returns[BENCHMARK], rf)
+    return raw, value_residuals.corr(momentum_residuals)
+
+
+# --- Monte Carlo (notebook section 9) -----------------------------------------
+MONTE_CARLO_PATHS = 10_000
+RANDOM_SEED = 2270
+
+
+def simulate_wealth(mean_vector, covariance_matrix, years: int, initial: float,
+                    paths: int = MONTE_CARLO_PATHS, seed: int = RANDOM_SEED) -> np.ndarray:
+    """Wealth paths (paths x months x 2) from a bivariate normal of monthly log returns."""
+    np.random.seed(seed)                       # same generator and seed as the notebook
+    simulated = np.random.multivariate_normal(mean_vector, covariance_matrix,
+                                              size=(paths, years * PERIODS_PER_YEAR))
+    return initial * np.exp(simulated.cumsum(axis=1))
+
+
+def monte_carlo(result: Result, years: int = 10, initial: float = 100_000, cautious: bool = False):
+    """Simulate the strategy and SPY; return (summary table, wealth paths).
+
+    `cautious` halves the historical excess return over T-bills, as in notebook section 9.3.
+    """
+    inputs = result.returns[[STRATEGY, BENCHMARK]]
+    mean_vector = inputs.mean().values
+    covariance_matrix = inputs.cov().values
+    if cautious:
+        average_rf = result.risk_free.mean()
+        mean_vector = average_rf + 0.5 * (mean_vector - average_rf)
+    paths = simulate_wealth(mean_vector, covariance_matrix, years, initial)
+    final = paths[:, -1, :]
+
+    summary = {}
+    for i, column in enumerate(inputs.columns):
+        peaks = np.maximum.accumulate(np.maximum(paths[:, :, i], initial), axis=1)
+        max_drawdowns = ((peaks - paths[:, :, i]) / peaks).max(axis=1)
+        median = np.percentile(final[:, i], 50)
+        summary[column] = {
+            "Worst 5% (5th percentile)": np.percentile(final[:, i], 5),
+            "Median": median,
+            "Best 5% (95th percentile)": np.percentile(final[:, i], 95),
+            "Median annual return": (median / initial) ** (1 / years) - 1,
+            "Probability of losing money": np.mean(final[:, i] < initial),
+            "Probability of a drawdown > 25%": np.mean(max_drawdowns > 0.25),
+        }
+    summary = pd.DataFrame(summary)
+    summary.loc["Probability strategy ends above SPY", STRATEGY] = np.mean(final[:, 0] > final[:, 1])
+    return summary, paths
