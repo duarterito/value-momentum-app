@@ -11,10 +11,11 @@ assumptions and see the resulting performance against the benchmark:
 - transaction costs, in basis points per unit of turnover
 - a 10-month moving-average trend filter (Faber, 2007)
 - the sample period, within February 2014 – December 2025
+- the estimation window for optimized weights (24–60 months) and the trend filter's moving average (6–12 months)
 
 **Live app:** https://value-momentum-app.streamlit.app
 
-**Group D:** Albert Sylvester (80755), Alex Broedbek (82472), Alexander Elgazar (79070), Derek Lesbats (72502),
+**Group D:** Albert Sylvester (80755), Alex Brodbeck (82472), Alexander Elgazar (79070), Derek Lesbats (72502),
 Duarte Rito Mota Pinto (79894), Joao Ferreira Gomes (56544)
 
 ## Project structure
@@ -26,8 +27,9 @@ Duarte Rito Mota Pinto (79894), Joao Ferreira Gomes (56544)
 | `charts.py` | Plotly figures |
 | `value_momentum_backtest.ipynb` | The group notebook behind the prospectus |
 | `tests/test_notebook_consistency.py` | Checks that `strategy.py` reproduces the notebook's tables |
+| `tests/test_assumptions.py` | Checks that every control changes the backtest exactly as labelled |
 | `.streamlit/config.toml` | Theme |
-| `assets/` | Nova SBE logo |
+| `assets/` | Nova SBE logo and team photos |
 
 ## Data
 

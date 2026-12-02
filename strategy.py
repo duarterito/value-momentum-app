@@ -262,6 +262,11 @@ def run_trend_backtest(returns, rf, signal, rebalancing_months, transaction_cost
     return pd.DataFrame(records, index=dates)
 
 
+def first_signal_date(data: MarketData, window: int = MOVING_AVERAGE_WINDOW) -> pd.Timestamp:
+    """First month-end at which the moving-average signal exists."""
+    return data.prices[ASSETS].rolling(window).mean().dropna().index[0]
+
+
 # --- Optimized weights (notebook section 7.1) --------------------------------
 def optimal_weights(window_returns: pd.DataFrame, window_rf: pd.Series) -> tuple[float, float]:
     """Grid search over the VLUE weight: (maximum Sharpe weight, minimum variance weight).
@@ -276,21 +281,22 @@ def optimal_weights(window_returns: pd.DataFrame, window_rf: pd.Series) -> tuple
     return float(WEIGHT_GRID[np.argmax(sharpe)]), float(WEIGHT_GRID[np.argmin(variance)])
 
 
-def optimized_vlue_weights(data: MarketData, dates) -> pd.DataFrame:
-    """VLUE weight chosen at each date, using only the previous 36 monthly returns."""
+def optimized_vlue_weights(data: MarketData, dates, estimation_window: int = ESTIMATION_WINDOW) -> pd.DataFrame:
+    """VLUE weight chosen at each date, using only the previous `estimation_window` monthly returns."""
     rows = []
     for date in dates:
-        window = data.returns.loc[:date, ASSETS].iloc[-ESTIMATION_WINDOW:]
-        if len(window) < ESTIMATION_WINDOW:
+        window = data.returns.loc[:date, ASSETS].iloc[-estimation_window:]
+        if len(window) < estimation_window:
             continue
         max_sharpe, min_variance = optimal_weights(window, data.risk_free.loc[window.index])
         rows.append({"Date": date, MAX_SHARPE: max_sharpe, MIN_VARIANCE: min_variance})
     return pd.DataFrame(rows).set_index("Date")
 
 
-def first_optimization_date(data: MarketData, rebalancing_months) -> pd.Timestamp:
+def first_optimization_date(data: MarketData, rebalancing_months,
+                            estimation_window: int = ESTIMATION_WINDOW) -> pd.Timestamp:
     """First month-end with a full estimation window (on a rebalancing date, if there are any)."""
-    dates = data.returns.index[ESTIMATION_WINDOW - 1:]
+    dates = data.returns.index[estimation_window - 1:]
     if rebalancing_months:
         dates = dates[dates.month.isin(rebalancing_months)]
     return dates[0]
@@ -306,6 +312,8 @@ class Settings:
     trend_filter: bool = False
     start: pd.Timestamp = EVALUATION_START
     end: pd.Timestamp = EVALUATION_END
+    estimation_window: int = ESTIMATION_WINDOW      # months, optimized weights only
+    moving_average_window: int = MOVING_AVERAGE_WINDOW  # months, trend filter only
 
 
 @dataclass
@@ -332,11 +340,19 @@ def run_strategy(data: MarketData, settings: Settings) -> Result:
     notes: list[str] = []
 
     if settings.method != FIXED:
-        first = first_optimization_date(data, months)
+        first = first_optimization_date(data, months, settings.estimation_window)
         if formation < first:
             formation = first
             notes.append(
-                f"Optimized weights need {ESTIMATION_WINDOW} months of history, "
+                f"Optimized weights need {settings.estimation_window} months of history, "
+                f"so this portfolio starts at the end of {first:%B %Y}."
+            )
+    elif settings.trend_filter:
+        first = first_signal_date(data, settings.moving_average_window)
+        if formation < first:
+            formation = first
+            notes.append(
+                f"A {settings.moving_average_window}-month average needs that many prices, "
                 f"so this portfolio starts at the end of {first:%B %Y}."
             )
 
@@ -348,7 +364,7 @@ def run_strategy(data: MarketData, settings: Settings) -> Result:
     if settings.method == FIXED:
         target_shares = pd.Series({VALUE: settings.value_weight, MOMENTUM: 1 - settings.value_weight})
         if settings.trend_filter:
-            signal = trend_signal(data.prices)
+            signal = trend_signal(data.prices, settings.moving_average_window)
             backtest = run_trend_backtest(sample[ASSETS], rf, signal, months, transaction_cost, target_shares)
         else:
             targets = pd.DataFrame({VALUE: target_shares[VALUE], MOMENTUM: target_shares[MOMENTUM]},
@@ -358,7 +374,7 @@ def run_strategy(data: MarketData, settings: Settings) -> Result:
         estimation_dates = [formation] + [
             d for d in sample.index if d.month in months and d != sample.index[-1]
         ]
-        weights = optimized_vlue_weights(data, estimation_dates)
+        weights = optimized_vlue_weights(data, estimation_dates, settings.estimation_window)
         chosen = weights[settings.method]
         monthly = chosen.reindex(sample.index.union([formation])).ffill().loc[sample.index]
         targets = pd.DataFrame({VALUE: monthly, MOMENTUM: 1 - monthly})

@@ -8,28 +8,30 @@ import plotly.graph_objects as go
 import strategy as s
 
 COLORS = {
-    s.STRATEGY: "#1F3A5F",   # deep navy: the strategy
-    s.BENCHMARK: "#8A9099",  # grey: the benchmark
-    s.VALUE: "#6E9A78",      # muted green
-    s.MOMENTUM: "#C08552",   # muted ochre
+    s.STRATEGY: "#C8891A",   # gold: the strategy
+    s.BENCHMARK: "#98A1AD",  # grey: the benchmark
+    s.VALUE: "#4F8A6B",      # green
+    s.MOMENTUM: "#4C6EA8",   # blue
 }
-TEXT = "#31333F"
-GRID = "#ECEEF1"
-AXIS = "#D0D3D8"
+STRATEGY_FILL = "rgba(200, 137, 26, {a})"
+TEXT = "#5B6573"
+GRID = "rgba(15, 27, 45, 0.06)"
+AXIS = "rgba(15, 27, 45, 0.12)"
+FONT = "Inter, -apple-system, Segoe UI, Roboto, sans-serif"
 
 
 def _style(fig: go.Figure, y_format: str | None = None, height: int = 400, log: bool = False) -> go.Figure:
     fig.update_layout(
         height=height,
-        margin=dict(l=0, r=0, t=36, b=0),
+        margin=dict(l=0, r=0, t=28, b=0),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(size=13, color=TEXT),
+        font=dict(family=FONT, size=12, color=TEXT),
         hovermode="x unified",
-        hoverlabel=dict(bgcolor="white", bordercolor=AXIS, font_size=12),
-        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0, title_text=""),
+        hoverlabel=dict(bgcolor="rgba(255,255,255,0.95)", bordercolor=AXIS, font=dict(family=FONT, size=12)),
+        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title_text=""),
     )
-    fig.update_xaxes(showgrid=False, showline=True, linecolor=AXIS, ticks="outside", tickcolor=AXIS)
+    fig.update_xaxes(showgrid=False, showline=False, ticks="")
     fig.update_yaxes(gridcolor=GRID, zeroline=False, tickformat=y_format,
                      type="log" if log else "linear")
     return fig
@@ -44,14 +46,25 @@ def _line(x, y, name, color, width=1.6, dash=None, hover_format=".2f"):
 def wealth_chart(result: s.Result, label: str, show_components: bool, log: bool) -> go.Figure:
     columns = [s.STRATEGY, s.BENCHMARK] + ([s.VALUE, s.MOMENTUM] if show_components else [])
     fig = go.Figure()
+    wealth = {c: s.wealth_index(result.returns[c], result.formation) for c in columns}
+    low = min(w.min() for w in wealth.values())
+    floor = low * 0.92 if not log else low
     for column in reversed(columns):            # draw the strategy last, on top
-        wealth = s.wealth_index(result.returns[column], result.formation)
         name = label if column == s.STRATEGY else column
-        width = 2.4 if column == s.STRATEGY else 1.4
-        fig.add_trace(_line(wealth.index, wealth, name, COLORS[column], width))
-    fig.add_hline(y=1, line=dict(color=AXIS, width=1))
+        if column == s.STRATEGY and not log:
+            fig.add_trace(go.Scatter(x=wealth[column].index, y=[floor] * len(wealth[column]), mode="lines",
+                                     line=dict(width=0), hoverinfo="skip", showlegend=False))
+            trace = _line(wealth[column].index, wealth[column], name, COLORS[column], 2.4)
+            trace.update(fill="tonexty", fillgradient=dict(
+                type="vertical", colorscale=[[0, STRATEGY_FILL.format(a=0)], [1, STRATEGY_FILL.format(a=0.22)]]))
+            fig.add_trace(trace)
+        else:
+            fig.add_trace(_line(wealth[column].index, wealth[column], name, COLORS[column],
+                                2.4 if column == s.STRATEGY else 1.5))
     fig.update_layout(legend=dict(traceorder="reversed"))
-    return _style(fig, y_format=".2f", log=log)
+    if not log:
+        fig.update_yaxes(range=[floor, max(w.max() for w in wealth.values()) * 1.04])
+    return _style(fig, y_format=".2f", log=log, height=420)
 
 
 def drawdown_chart(result: s.Result, label: str) -> go.Figure:
