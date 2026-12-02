@@ -85,7 +85,7 @@ st.markdown(
         font-size: 2.05rem !important; padding: 0.15rem 0 0.3rem !important; }}
   .overline {{ font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6B7685; }}
   .lede {{ color: #4A5563; font-size: 0.85rem; max-width: 52rem; margin-bottom: 0.6rem; }}
-  .note {{ color: #8A6416; font-size: 0.8rem; }}
+  .note {{ color: #2A5DB8; font-size: 0.8rem; }}
   .label {{ font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #7A8492;
             font-weight: 600; padding-top: 0.4rem; }}
   .row {{ display: flex; justify-content: space-between; align-items: baseline; }}
@@ -139,7 +139,7 @@ st.markdown(
                     color: #1E2A3A; }}
   table.clean th:first-child, table.clean td:first-child {{ text-align: left; color: #4A5563; }}
   table.clean td.hl {{ font-weight: 700; color: #0F1B2D; }}
-  table.clean tr.changed td {{ background: rgba(200,137,26,0.08); }}
+  table.clean tr.changed td {{ background: rgba(47,111,219,0.07); }}
 
   /* widgets */
   button[data-variant="pills"] {{ background: rgba(255,255,255,0.7); }}

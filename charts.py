@@ -8,12 +8,12 @@ import plotly.graph_objects as go
 import strategy as s
 
 COLORS = {
-    s.STRATEGY: "#C8891A",   # gold: the strategy
+    s.STRATEGY: "#2F6FDB",   # blue: the strategy
     s.BENCHMARK: "#98A1AD",  # grey: the benchmark
     s.VALUE: "#4F8A6B",      # green
-    s.MOMENTUM: "#4C6EA8",   # blue
+    s.MOMENTUM: "#8B6BB8",   # violet
 }
-STRATEGY_FILL = "rgba(200, 137, 26, {a})"
+STRATEGY_FILL = "rgba(47, 111, 219, {a})"
 TEXT = "#5B6573"
 GRID = "rgba(15, 27, 45, 0.06)"
 AXIS = "rgba(15, 27, 45, 0.12)"
