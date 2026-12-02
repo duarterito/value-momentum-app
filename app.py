@@ -284,7 +284,7 @@ with panel_column, st.container(key="panel"):
         html('<div class="split">'
              f'<div style="width:{value_weight}%;background:{charts.COLORS[s.VALUE]}">'
              f'{"VLUE" if value_weight >= 15 else ""}</div>'
-             f'<div style="width:{100 - value_weight}%;background:{charts.COLORS[s.MOMENTUM]}">'
+             f'<div style="width:{100 - value_weight}%;background:{charts.COLORS[s.MOMENTUM]};color:#fff">'
              f'{"MTUM" if value_weight <= 85 else ""}</div></div>')
 
         with st.container(key="trend"):
