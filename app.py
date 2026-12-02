@@ -38,7 +38,7 @@ st.set_page_config(page_title="Value & Momentum · Nova SBE", layout="wide", ini
 PLOT_CONFIG = {"displayModeBar": False}
 MONTH_ENDS = list(pd.date_range(s.EVALUATION_START, s.EVALUATION_END, freq="ME"))
 MIN_MONTHS = 24
-COST_MAX = 50
+COST_OPTIONS = [0, 5, 10, 25, 50]
 ESTIMATION_WINDOWS = [24, 36, 48, 60]
 MOVING_AVERAGE_WINDOWS = [6, 8, 10, 12]
 METHOD_LABELS = {s.FIXED: "Fixed", s.MAX_SHARPE: "Max Sharpe", s.MIN_VARIANCE: "Min variance"}
@@ -86,13 +86,10 @@ st.markdown(
   .overline {{ font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6B7685; }}
   .lede {{ color: #4A5563; font-size: 0.85rem; max-width: 60rem; margin: 0.2rem 0 1rem; }}
   .note {{ color: #2A5DB8; font-size: 0.8rem; }}
-  .label {{ font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #7A8492;
-            font-weight: 600; padding-top: 0.4rem; }}
+  .label {{ font-size: 0.82rem; color: #1E2A3A; font-weight: 600; padding-top: 0.45rem; }}
   .row {{ display: flex; justify-content: space-between; align-items: baseline; }}
   .row b {{ font-size: 0.92rem; color: #0F1B2D; font-weight: 700; }}
   .hint {{ font-size: 0.72rem; color: #7A8492; line-height: 1.4; }}
-  .ends {{ display: flex; justify-content: space-between; font-size: 0.7rem; color: #8A94A2;
-           margin-top: -0.75rem; }}
 
   /* brand and team */
   .brand {{ display: flex; align-items: center; gap: 0.75rem; padding-bottom: 0.35rem; }}
@@ -141,27 +138,38 @@ st.markdown(
   table.clean td.hl {{ font-weight: 700; color: #0F1B2D; }}
   table.clean tr.changed td {{ background: rgba(47,111,219,0.07); }}
 
-  /* widgets */
-  button[data-variant="pills"] {{ background: rgba(255,255,255,0.7); }}
-  button[data-variant="pills"][data-selected="true"],
-  button[data-variant="segmented_control"][data-selected="true"] {{ background: #2F6FDB !important;
-      color: #fff !important; border-color: #2F6FDB !important; font-weight: 600;
-      box-shadow: 0 1px 3px rgba(47,111,219,0.35); }}
-  button[data-variant][data-selected="true"] * {{ color: #fff !important; }}
-  button[data-variant="pills"]:hover, button[data-variant="segmented_control"]:hover {{ color: #2F6FDB; }}
+  /* widgets: neutral by default, dark blue for rebalancing, light blue for costs */
   [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"] {{ display: none; }}
+
   .st-key-panel [role="radiogroup"]:has(button[data-variant="segmented_control"]) {{ flex-wrap: nowrap;
       background: rgba(15,27,45,0.05); border-radius: 7px; padding: 3px; gap: 2px; }}
   .st-key-panel button[data-variant="segmented_control"] {{ flex: 1 1 0; white-space: nowrap; padding: 4px 1px;
-      font-size: 0.72rem; letter-spacing: -0.01em; min-height: 1.85rem; border: none !important; background: transparent; border-radius: 5px !important; }}
-  .st-key-panel button[data-variant="pills"] {{ padding: 2px 11px; font-size: 0.76rem; min-height: 1.8rem;
-      border-radius: 5px !important; }}
+      font-size: 0.74rem; min-height: 1.85rem; border: none !important; background: transparent;
+      border-radius: 5px !important; color: #4A5563; }}
+  .st-key-panel button[data-variant="segmented_control"][data-selected="true"] {{ background: #fff !important;
+      color: #0F1B2D !important; font-weight: 600; box-shadow: 0 1px 3px rgba(15,27,45,0.14); }}
+
+  .st-key-panel button[data-variant="pills"] {{ padding: 2px 12px; font-size: 0.78rem; min-height: 1.85rem;
+      border-radius: 7px !important; background: #fff; border: 1px solid #DDE3EA !important; color: #4A5563; }}
+  .st-key-panel button[data-variant="pills"][data-selected="true"] {{ background: #2F6FDB !important;
+      border-color: #2F6FDB !important; color: #fff !important; font-weight: 600; }}
+  .st-key-panel button[data-variant="pills"][data-selected="true"] * {{ color: #fff !important; }}
+
+  .st-key-cost [role="radiogroup"] {{ background: transparent !important; padding: 0 !important; gap: 6px !important; }}
+  .st-key-cost button[data-variant="segmented_control"] {{ background: #fff; border: 1px solid #DDE3EA !important;
+      border-radius: 7px !important; font-size: 0.78rem; color: #4A5563; }}
+  .st-key-cost button[data-variant="segmented_control"][data-selected="true"] {{ background: #E6F0FD !important;
+      border-color: #93C0F2 !important; color: #1F5FC4 !important; box-shadow: none; }}
+
   .st-key-trend {{ background: rgba(255,255,255,0.55); border: 1px solid rgba(15,27,45,0.08);
                    border-radius: 6px; padding: 0.6rem 0.75rem; }}
-  .stTabs [data-baseweb="tab-list"] {{ gap: 0.15rem; background: rgba(15,27,45,0.05); padding: 0.25rem;
-                                       border-radius: 7px; width: fit-content; }}
-  .stTabs [data-baseweb="tab"] {{ height: 1.85rem; padding: 0 0.8rem; border-radius: 5px; font-size: 0.78rem; }}
-  .stTabs [aria-selected="true"] {{ background: #fff; box-shadow: 0 1px 3px rgba(15,27,45,0.12); }}
+
+  /* tabs: plain underline */
+  .stTabs [data-baseweb="tab-list"] {{ gap: 1.4rem; background: none; padding: 0;
+      border-bottom: 1px solid rgba(15,27,45,0.08); }}
+  .stTabs [data-baseweb="tab"] {{ height: 2.3rem; padding: 0; background: none !important; border: none;
+      box-shadow: none; font-size: 0.82rem; color: #6B7685; }}
+  .stTabs [aria-selected="true"] {{ color: #2F6FDB !important; box-shadow: inset 0 -2px 0 #2F6FDB !important; }}
   .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display: none; }}
   @media (max-width: 700px) {{ .grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
   .stButton button {{ border-radius: 6px; font-size: 0.8rem; }}
@@ -317,9 +325,12 @@ with panel_column, st.container(key="panel"):
 
     cost_bp = st.session_state.get(key("cost_bp"), int(BASE.cost_bp))
     html(f'<div class="row"><div class="label">Transaction cost</div><b>{cost_bp} bp</b></div>')
-    cost_bp = st.slider("Transaction cost", 0, COST_MAX, int(BASE.cost_bp), step=1, key=key("cost_bp"),
-                        label_visibility="collapsed")
-    html(f'<div class="ends"><span>0 bp</span><span>{COST_MAX} bp</span></div>')
+    with st.container(key="cost"):
+        cost_bp = st.segmented_control(
+            "Transaction cost", COST_OPTIONS, default=int(BASE.cost_bp), required=True, key=key("cost_bp"),
+            width="stretch", label_visibility="collapsed",
+            help="Cost per unit of turnover, in basis points (1 bp = 0.01%).",
+        )
 
     label("Sample")
     start_col, arrow_col, end_col = st.columns([5, 1, 5], vertical_alignment="center")
@@ -495,23 +506,23 @@ with main_column:
 
             st.markdown(
                 f"""
-**Data.** Prices come from Yahoo Finance and the T-bill rate from FRED, both downloaded live. Prices
+**Data:** Prices come from Yahoo Finance and the T-bill rate from FRED, both downloaded live. Prices
 include dividends.
 
-**No hindsight.** Every decision uses only information available at that time: last month's T-bill rate,
+**No hindsight:** Every decision uses only information available at that time: last month's T-bill rate,
 last month's trend signal, and past returns for the optimized splits.
 
-**Trading.** Between rebalancing dates the weights move with prices. On each rebalancing date the portfolio
+**Trading:** Between rebalancing dates the weights move with prices. On each rebalancing date the portfolio
 is traded back to its target, and every trade pays the transaction cost. No short selling, no borrowing.
 
-**Measures.** Returns and volatility are per year. Sharpe ratio = return above T-bills / volatility.
+**Measures:** Returns and volatility are per year. Sharpe ratio = return above T-bills / volatility.
 Beta = how much the portfolio moves with SPY. Alpha = return left after accounting for beta. Information
 ratio = return above SPY / tracking error.
 
-**Limits.** Only 12 years of data, no crisis as deep as 2008, and both ETFs are US stocks, so they fall
+**Limits:** Only 12 years of data, no crisis as deep as 2008, and both ETFs are US stocks, so they fall
 together in a crash. Past returns do not guarantee future returns.
 
-**Source.** Same calculations as the group notebook `{NOTEBOOK_NAME}`. Code and tests:
+**Source:** Same calculations as the group notebook `{NOTEBOOK_NAME}`. Code and tests:
 [{GITHUB_URL.removeprefix("https://")}]({GITHUB_URL}).
                 """
             )
