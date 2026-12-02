@@ -38,7 +38,7 @@ st.set_page_config(page_title="Value & Momentum · Nova SBE", layout="wide", ini
 PLOT_CONFIG = {"displayModeBar": False}
 MONTH_ENDS = list(pd.date_range(s.EVALUATION_START, s.EVALUATION_END, freq="ME"))
 MIN_MONTHS = 24
-COST_OPTIONS = [0, 5, 10, 25, 50]
+COST_MAX = 50
 ESTIMATION_WINDOWS = [24, 36, 48, 60]
 MOVING_AVERAGE_WINDOWS = [6, 8, 10, 12]
 METHOD_LABELS = {s.FIXED: "Fixed", s.MAX_SHARPE: "Max Sharpe", s.MIN_VARIANCE: "Min variance"}
@@ -90,6 +90,8 @@ st.markdown(
   .row {{ display: flex; justify-content: space-between; align-items: baseline; }}
   .row b {{ font-size: 0.92rem; color: #0F1B2D; font-weight: 700; }}
   .hint {{ font-size: 0.72rem; color: #7A8492; line-height: 1.4; }}
+  .ends {{ display: flex; justify-content: space-between; font-size: 0.7rem; color: #8A94A2;
+           margin-top: -0.75rem; }}
 
   /* brand and team */
   .brand {{ display: flex; align-items: center; gap: 0.75rem; padding-bottom: 0.35rem; }}
@@ -154,12 +156,6 @@ st.markdown(
   .st-key-panel button[data-variant="pills"][data-selected="true"] {{ background: #2F6FDB !important;
       border-color: #2F6FDB !important; color: #fff !important; font-weight: 600; }}
   .st-key-panel button[data-variant="pills"][data-selected="true"] * {{ color: #fff !important; }}
-
-  .st-key-cost [role="radiogroup"] {{ background: transparent !important; padding: 0 !important; gap: 6px !important; }}
-  .st-key-cost button[data-variant="segmented_control"] {{ background: #fff; border: 1px solid #DDE3EA !important;
-      border-radius: 7px !important; font-size: 0.78rem; color: #4A5563; }}
-  .st-key-cost button[data-variant="segmented_control"][data-selected="true"] {{ background: #E6F0FD !important;
-      border-color: #93C0F2 !important; color: #1F5FC4 !important; box-shadow: none; }}
 
   .st-key-trend {{ background: rgba(255,255,255,0.55); border: 1px solid rgba(15,27,45,0.08);
                    border-radius: 6px; padding: 0.6rem 0.75rem; }}
@@ -325,12 +321,9 @@ with panel_column, st.container(key="panel"):
 
     cost_bp = st.session_state.get(key("cost_bp"), int(BASE.cost_bp))
     html(f'<div class="row"><div class="label">Transaction cost</div><b>{cost_bp} bp</b></div>')
-    with st.container(key="cost"):
-        cost_bp = st.segmented_control(
-            "Transaction cost", COST_OPTIONS, default=int(BASE.cost_bp), required=True, key=key("cost_bp"),
-            width="stretch", label_visibility="collapsed",
-            help="Cost per unit of turnover, in basis points (1 bp = 0.01%).",
-        )
+    cost_bp = st.slider("Transaction cost", 0, COST_MAX, int(BASE.cost_bp), step=1, key=key("cost_bp"),
+                        label_visibility="collapsed")
+    html(f'<div class="ends"><span>0 bp</span><span>{COST_MAX} bp</span></div>')
 
     label("Sample")
     start_col, arrow_col, end_col = st.columns([5, 1, 5], vertical_alignment="center")
