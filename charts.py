@@ -33,6 +33,9 @@ def _style(fig: go.Figure, y_format: str | None = None, height: int = 400, log: 
         dragmode="zoom",                                  # drag a box to zoom, double-click to reset
         modebar=dict(bgcolor="rgba(0,0,0,0)", color="#98A1AD", activecolor="#2F6FDB"),
     )
+    for trace in fig.data:                                # a little air between legend entries
+        if trace.name and trace.showlegend is not False and not trace.name.endswith(" "):
+            trace.name = trace.name + " "
     fig.update_xaxes(showgrid=False, showline=False, ticks="")
     fig.update_yaxes(gridcolor=GRID, zeroline=False, tickformat=y_format,
                      type="log" if log else "linear")

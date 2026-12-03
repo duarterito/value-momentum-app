@@ -13,6 +13,7 @@ from html import escape
 from pathlib import Path
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 import charts
@@ -150,12 +151,12 @@ st.markdown(
   /* widgets: neutral by default, dark blue for rebalancing, light blue for costs */
   [data-testid="stSliderThumbValue"], [data-testid="stSliderTickBar"] {{ display: none; }}
 
-  .st-key-panel [role="radiogroup"]:has(button[data-variant="segmented_control"]) {{ flex-wrap: nowrap;
+  [role="radiogroup"]:has(button[data-variant="segmented_control"]) {{ flex-wrap: nowrap;
       background: rgba(15,27,45,0.05); border-radius: 7px; padding: 3px; gap: 2px; }}
-  .st-key-panel button[data-variant="segmented_control"] {{ flex: 1 1 0; white-space: nowrap; padding: 4px 1px;
+  button[data-variant="segmented_control"] {{ flex: 1 1 0; white-space: nowrap; padding: 4px 1px;
       font-size: 0.74rem; min-height: 1.85rem; border: none !important; background: transparent;
       border-radius: 5px !important; color: #4A5563; }}
-  .st-key-panel button[data-variant="segmented_control"][data-selected="true"] {{ background: #fff !important;
+  button[data-variant="segmented_control"][data-selected="true"] {{ background: #fff !important;
       color: #0F1B2D !important; font-weight: 600; box-shadow: 0 1px 3px rgba(15,27,45,0.14); }}
 
   .st-key-panel button[data-variant="pills"] {{ padding: 2px 12px; font-size: 0.78rem; min-height: 1.85rem;
@@ -175,8 +176,25 @@ st.markdown(
   .stTabs [aria-selected="true"] {{ color: #2F6FDB !important; box-shadow: inset 0 -2px 0 #2F6FDB !important; }}
   .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display: none; }}
   @media (max-width: 700px) {{ .grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
-  .stButton button {{ border-radius: 6px; font-size: 0.8rem; }}
-  [data-baseweb="select"] > div {{ border-radius: 6px; font-size: 0.8rem; }}
+  .stButton button {{ border-radius: 7px; font-size: 0.8rem; font-weight: 500; min-height: 2.1rem;
+      background: #fff; color: #1E2A3A; border: 1px solid #DDE3EA; box-shadow: 0 1px 2px rgba(15,27,45,0.04);
+      transition: border-color 0.15s, color 0.15s; }}
+  [data-testid="stElementToolbar"] {{ display: none; }}
+  .stButton button[data-testid="stBaseButton-tertiary"] {{ border: none; background: transparent; box-shadow: none;
+      color: #6B7685; font-size: 0.76rem; min-height: 1.6rem; padding: 0 0.2rem; }}
+  .stButton button[data-testid="stBaseButton-tertiary"]:hover {{ color: #2F6FDB; background: transparent; }}
+  div[role="dialog"] {{ border-radius: 12px; }}
+  .stButton button:hover {{ border-color: #93C0F2; color: #2F6FDB; background: #fff; }}
+  .stButton button:active, .stButton button:focus:not(:active) {{ border-color: #2F6FDB; color: #2F6FDB;
+      background: #F3F7FE; }}
+  [data-baseweb="select"] > div, [data-testid="stNumberInputContainer"] {{ border-radius: 7px !important;
+      font-size: 0.8rem; background: #fff; border-color: #DDE3EA !important; }}
+  [data-testid="stNumberInputContainer"] input {{ font-size: 0.8rem; }}
+  [data-testid="stNumberInputContainer"] button {{ background: transparent !important; color: #6B7685; }}
+  [data-testid="stNumberInputContainer"] button:hover {{ color: #2F6FDB !important; background: #F3F7FE !important; }}
+  [data-testid="stWidgetLabel"] p {{ font-size: 0.82rem !important; font-weight: 600; color: #1E2A3A; }}
+  [data-testid="stWidgetLabel"] {{ margin-bottom: 0.15rem; }}
+  .stCheckbox label p, [data-testid="stToggle"] label p {{ font-size: 0.8rem; color: #4A5563; }}
 </style>
 """,
     unsafe_allow_html=True,
@@ -205,6 +223,20 @@ def data_uri(filename: str) -> str:
     path = ASSETS_DIR / filename
     mime = "image/png" if path.suffix == ".png" else "image/jpeg"
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"
+
+
+def chart(fig: go.Figure, title: str, key: str) -> None:
+    """Draw a chart with an Expand button that opens it large in a pop-up you can zoom and pan."""
+    with st.container(horizontal=True, horizontal_alignment="right"):
+        expand = st.button("Expand", key=f"{key}_expand", icon=":material/open_in_full:", type="tertiary")
+    st.plotly_chart(fig, config=PLOT_CONFIG, key=f"{key}_inline")
+    if expand:
+        def popup() -> None:
+            big = go.Figure(fig)
+            big.update_layout(height=640)
+            st.plotly_chart(big, config=PLOT_CONFIG, key=f"{key}_popup")
+            st.caption("Drag to zoom in, double-click to reset. Press Esc or click outside to close.")
+        st.dialog(title, width=1200)(popup)()
 
 
 def html(markup: str) -> None:
@@ -433,7 +465,7 @@ with main_column:
             toggles = st.columns([1.4, 1, 3])
             show_components = toggles[0].toggle("Show VLUE and MTUM")
             log_scale = toggles[1].toggle("Log scale")
-            st.plotly_chart(charts.wealth_chart(result, name, show_components, log_scale), config=PLOT_CONFIG)
+            chart(charts.wealth_chart(result, name, show_components, log_scale), "Growth of 1 USD", "wealth")
             table = pd.DataFrame(
                 {(name if c == s.STRATEGY else c): [fmt(r, stats.loc[r, c]) for r in TABLE_ROWS]
                  for c in stats.columns},
@@ -448,11 +480,11 @@ with main_column:
             left, right = st.columns(2, gap="large")
             with left:
                 label("Fall from previous peak")
-                st.plotly_chart(charts.drawdown_chart(result, name), config=PLOT_CONFIG)
+                chart(charts.drawdown_chart(result, name), "Fall from previous peak", "drawdown")
             with right:
                 label("Sharpe ratio over the past 3 years")
                 if len(result.returns) > 36:
-                    st.plotly_chart(charts.rolling_sharpe_chart(result, name), config=PLOT_CONFIG)
+                    chart(charts.rolling_sharpe_chart(result, name), "Sharpe ratio over the past 3 years", "rolling")
                 else:
                     st.caption("Needs more than 3 years of data.")
 
@@ -495,13 +527,13 @@ with main_column:
                      card("Cost per year", f"{backtest['Cost'].sum() / years:.3%}", "", ""),
                  ]) + "</div>")
             label("Weights before each trade")
-            st.plotly_chart(charts.weights_chart(result), config=PLOT_CONFIG)
+            chart(charts.weights_chart(result), "Weights before each trade", "weights")
             label("Share of the portfolio traded")
-            st.plotly_chart(charts.turnover_chart(result), config=PLOT_CONFIG)
+            chart(charts.turnover_chart(result), "Share of the portfolio traded", "turnover")
 
         with calendar:
             yearly = s.calendar_year_returns(result.returns)
-            st.plotly_chart(charts.calendar_chart(yearly, name), config=PLOT_CONFIG)
+            chart(charts.calendar_chart(yearly, name), "Calendar-year returns", "calendar")
             year_table = pd.DataFrame({
                 name: yearly[s.STRATEGY].map("{:.1%}".format),
                 s.BENCHMARK: yearly[s.BENCHMARK].map("{:.1%}".format),
@@ -513,13 +545,13 @@ with main_column:
             st.caption(f"Beat SPY in {beat} of {len(yearly)} years. The first and last years may be partial.")
 
         with future:
-            controls = st.columns([1.2, 1.6, 1.6, 2], vertical_alignment="bottom")
+            controls = st.columns([1.1, 1.5, 1.5, 1.2], vertical_alignment="bottom")
             initial = controls[0].number_input("Amount invested (USD)", min_value=1_000, max_value=10_000_000,
                                                value=100_000, step=10_000, key="mc_initial")
             years = controls[1].segmented_control("Horizon", [5, 10, 20], default=10, required=True,
-                                                  format_func=lambda y: f"{y} years", key="mc_years")
+                                                  format_func=lambda y: f"{y} yrs", key="mc_years", width="stretch")
             scenario = controls[2].segmented_control("Expected returns", ["Historical", "Cautious"],
-                                                     default="Historical", required=True, key="mc_scenario",
+                                                     default="Historical", required=True, key="mc_scenario", width="stretch",
                                                      help="Cautious halves the historical return above T-bills.")
             summary, paths = outlook(result, settings, years, float(initial), scenario == "Cautious")
             ours_mc = summary[s.STRATEGY]
@@ -533,7 +565,7 @@ with main_column:
                 card("Chance of beating SPY", f"{ours_mc['Probability strategy ends above SPY']:.0%}", "",
                      "Share of paths where the strategy ends above SPY."),
             ]) + "</div>")
-            st.plotly_chart(charts.monte_carlo_chart(paths, float(initial), name), config=PLOT_CONFIG)
+            chart(charts.monte_carlo_chart(paths, float(initial), name), "Simulated wealth", "outlook")
             rows = ["Worst 5% (5th percentile)", "Median", "Best 5% (95th percentile)", "Median annual return",
                     "Probability of losing money", "Probability of a drawdown > 25%",
                     "Probability strategy ends above SPY"]
