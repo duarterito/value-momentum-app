@@ -35,7 +35,12 @@ TEAM = [  # (name, student number, photo); same order as the notebook
 
 st.set_page_config(page_title="Value & Momentum · Nova SBE", layout="wide", initial_sidebar_state="collapsed")
 
-PLOT_CONFIG = {"displayModeBar": False}
+PLOT_CONFIG = {  # zoom by dragging, double-click to reset; toolbar on hover with only the zoom tools
+    "displaylogo": False,
+    "scrollZoom": False,
+    "doubleClick": "reset",
+    "modeBarButtonsToRemove": ["select2d", "lasso2d", "autoScale2d", "toImage"],
+}
 MONTH_ENDS = list(pd.date_range(s.EVALUATION_START, s.EVALUATION_END, freq="ME"))
 MIN_MONTHS = 24
 COST_MAX = 50
@@ -436,7 +441,8 @@ with main_column:
             )
             html(html_table(table, highlight=name))
             st.caption("Growth of 1 USD after costs. SPY, VLUE and MTUM are bought once and held. "
-                       "The risk-free rate is the 3-month US T-bill. Beta is not annualized.")
+                       "The risk-free rate is the 3-month US T-bill. Beta is not annualized. "
+                       "Drag across any chart to zoom in; double-click to zoom back out.")
 
         with risk:
             left, right = st.columns(2, gap="large")

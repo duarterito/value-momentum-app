@@ -23,13 +23,15 @@ FONT = "Inter, -apple-system, Segoe UI, Roboto, sans-serif"
 def _style(fig: go.Figure, y_format: str | None = None, height: int = 400, log: bool = False) -> go.Figure:
     fig.update_layout(
         height=height,
-        margin=dict(l=0, r=0, t=28, b=0),
+        margin=dict(l=0, r=0, t=36, b=0),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family=FONT, size=12, color=TEXT),
         hovermode="x unified",
         hoverlabel=dict(bgcolor="rgba(255,255,255,0.95)", bordercolor=AXIS, font=dict(family=FONT, size=12)),
-        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title_text=""),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text=""),
+        dragmode="zoom",                                  # drag a box to zoom, double-click to reset
+        modebar=dict(bgcolor="rgba(0,0,0,0)", color="#98A1AD", activecolor="#2F6FDB"),
     )
     fig.update_xaxes(showgrid=False, showline=False, ticks="")
     fig.update_yaxes(gridcolor=GRID, zeroline=False, tickformat=y_format,
