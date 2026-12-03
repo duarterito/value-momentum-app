@@ -41,18 +41,18 @@ def test_sample(data):
 def test_base_case_matches_section_6(data):
     stats = s.run_strategy(data, s.Settings()).statistics
     check_column(stats[s.STRATEGY], {
-        "Annualized avg. return": "11.74%", "CAGR": "12.45%", "Annualized volatility": "15.05%",
+        "Annualized avg. log return": "11.74%", "CAGR": "12.45%", "Annualized volatility": "15.05%",
         "Sharpe ratio": "0.66", "Alpha (annualized)": "-1.20%", "Alpha t-statistic": "-0.94",
         "Beta": "1.00", "Tracking error": "4.30%", "Information ratio": "-0.29",
         "Maximum drawdown": "25.15%",
     })
     check_column(stats[s.BENCHMARK], {
-        "Annualized avg. return": "12.98%", "CAGR": "13.86%", "Annualized volatility": "14.48%",
+        "Annualized avg. log return": "12.98%", "CAGR": "13.86%", "Annualized volatility": "14.48%",
         "Sharpe ratio": "0.77", "Maximum drawdown": "23.93%",
     })
-    check_column(stats[s.VALUE], {"Annualized avg. return": "9.75%", "Sharpe ratio": "0.47",
+    check_column(stats[s.VALUE], {"Annualized avg. log return": "9.75%", "Sharpe ratio": "0.47",
                                   "Alpha (annualized)": "-3.76%", "Beta": "1.05"})
-    check_column(stats[s.MOMENTUM], {"Annualized avg. return": "13.36%", "Sharpe ratio": "0.74",
+    check_column(stats[s.MOMENTUM], {"Annualized avg. log return": "13.36%", "Sharpe ratio": "0.74",
                                      "Alpha (annualized)": "0.98%", "Beta": "0.95"})
 
 
@@ -68,29 +68,29 @@ def test_optimized_weights_match_section_7(data):
 
 
 @pytest.mark.parametrize("method, expected", [
-    (s.MAX_SHARPE, {"Annualized avg. return": "11.85%", "Sharpe ratio": "0.58",
+    (s.MAX_SHARPE, {"Annualized avg. log return": "11.85%", "Sharpe ratio": "0.58",
                     "Alpha (annualized)": "-1.82%", "Beta": "0.97", "Information ratio": "-0.29",
                     "Maximum drawdown": "32.62%"}),
-    (s.MIN_VARIANCE, {"Annualized avg. return": "12.70%", "Sharpe ratio": "0.64",
+    (s.MIN_VARIANCE, {"Annualized avg. log return": "12.70%", "Sharpe ratio": "0.64",
                       "Alpha (annualized)": "-1.26%", "Beta": "0.99", "Information ratio": "-0.23",
                       "Maximum drawdown": "30.08%"}),
 ])
 def test_optimized_backtests_match_section_7(data, method, expected):
     stats = s.run_strategy(data, s.Settings(method=method)).statistics
     check_column(stats[s.STRATEGY], expected)
-    check_column(stats[s.BENCHMARK], {"Annualized avg. return": "14.05%", "Sharpe ratio": "0.77"})
+    check_column(stats[s.BENCHMARK], {"Annualized avg. log return": "14.05%", "Sharpe ratio": "0.77"})
 
 
 def test_fixed_50_50_on_common_period(data):
     settings = s.Settings(start=pd.Timestamp("2016-06-30"))
     check_column(s.run_strategy(data, settings).statistics[s.STRATEGY],
-                 {"Annualized avg. return": "12.56%", "Sharpe ratio": "0.65", "Alpha (annualized)": "-1.52%"})
+                 {"Annualized avg. log return": "12.56%", "Sharpe ratio": "0.65", "Alpha (annualized)": "-1.52%"})
 
 
 def test_trend_filter_matches_section_8(data):
     result = s.run_strategy(data, s.Settings(trend_filter=True))
     check_column(result.statistics[s.STRATEGY], {
-        "Annualized avg. return": "7.79%", "CAGR": "8.11%", "Annualized volatility": "10.29%",
+        "Annualized avg. log return": "7.79%", "CAGR": "8.11%", "Annualized volatility": "10.29%",
         "Sharpe ratio": "0.58", "Alpha (annualized)": "0.42%", "Beta": "0.50",
         "Information ratio": "-0.50", "Maximum drawdown": "23.40%",
     })
@@ -162,3 +162,29 @@ def test_monte_carlo_matches_section_9(data, cautious, expected):
         assert fmt(summary.loc[row, s.STRATEGY]) == ours, row
         assert fmt(summary.loc[row, s.BENCHMARK]).startswith(spy), row
     assert f"{summary.loc['Probability strategy ends above SPY', s.STRATEGY]:.1%}" == expected["ends above"]
+
+
+def test_confidence_intervals_match_section_10_5(data):
+    result = s.run_strategy(data, s.Settings())
+    r, rf = result.returns, result.risk_free
+    gap = s.difference_interval(r[s.STRATEGY] - r[s.BENCHMARK])
+    assert [pct(gap[k]) for k in ("Estimate", "Standard error", "Lower", "Upper")] == \
+        ["-1.24%", "1.25%", "-3.70%", "1.22%"]
+    assert ratio(gap["t-statistic"]) == "-0.99"
+    vlue = s.difference_interval(r[s.VALUE] - r[s.BENCHMARK])
+    assert [pct(vlue["Lower"]), pct(vlue["Upper"])] == ["-7.49%", "1.03%"]
+
+    trend = s.run_strategy(data, s.Settings(trend_filter=True)).returns
+    gap_trend = s.difference_interval(trend[s.STRATEGY] - trend[s.BENCHMARK])
+    assert [pct(gap_trend["Estimate"]), pct(gap_trend["Lower"]), pct(gap_trend["Upper"])] == \
+        ["-5.18%", "-11.11%", "0.75%"]
+
+    alpha = s.alpha_interval(r[s.STRATEGY], r[s.BENCHMARK], rf)
+    assert [pct(alpha[k]) for k in ("Estimate", "Standard error", "Lower", "Upper")] == \
+        ["-1.20%", "1.28%", "-3.73%", "1.33%"]
+    alpha_vlue = s.alpha_interval(r[s.VALUE], r[s.BENCHMARK], rf)
+    assert [pct(alpha_vlue["Lower"]), pct(alpha_vlue["Upper"])] == ["-8.13%", "0.60%"]
+
+    raw, residual = s.factor_correlations(data, r.index)
+    assert [ratio(x) for x in s.correlation_interval(raw, len(r))] == ["0.64", "0.80"]
+    assert [ratio(x) for x in s.correlation_interval(residual, len(r))] == ["-0.46", "-0.16"]

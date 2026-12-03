@@ -50,9 +50,9 @@ MOVING_AVERAGE_WINDOWS = [6, 8, 10, 12]
 METHOD_LABELS = {s.FIXED: "Fixed", s.MAX_SHARPE: "Max Sharpe", s.MIN_VARIANCE: "Min variance"}
 BASE = s.Settings()
 
-PERCENT_ROWS = ["Annualized avg. return", "CAGR", "Cumulative return", "Annualized volatility",
+PERCENT_ROWS = ["Annualized avg. log return", "CAGR", "Cumulative return", "Annualized volatility",
                 "Alpha (annualized)", "Tracking error", "Maximum drawdown"]
-TABLE_ROWS = ["Annualized avg. return", "CAGR", "Annualized volatility", "Sharpe ratio",
+TABLE_ROWS = ["Annualized avg. log return", "CAGR", "Annualized volatility", "Sharpe ratio",
               "Alpha (annualized)", "Alpha t-statistic", "Beta", "Tracking error",
               "Information ratio", "Maximum drawdown"]
 
@@ -435,8 +435,8 @@ with main_column:
         return chip(text, "good" if better else "bad")
 
     html('<div class="grid">' + "".join([
-        card("Return", fmt("Annualized avg. return", ours["Annualized avg. return"]),
-             diff_chip("Annualized avg. return", True), "Average return per year."),
+        card("Return", fmt("Annualized avg. log return", ours["Annualized avg. log return"]),
+             diff_chip("Annualized avg. log return", True), "Average monthly log return, times 12."),
         card("Volatility", fmt("Annualized volatility", ours["Annualized volatility"]),
              diff_chip("Annualized volatility", True, lower_is_better=True),
              "How much returns swing in a year. Lower means a calmer ride."),
@@ -476,6 +476,30 @@ with main_column:
                        "The risk-free rate is the 3-month US T-bill. Beta is not annualized. "
                        "Drag across any chart to zoom in; double-click to zoom back out.")
 
+            label("How certain are these numbers?")
+            returns_, rf_ = result.returns, result.risk_free
+            certainty = {
+                "Return gap vs SPY": s.difference_interval(returns_[s.STRATEGY] - returns_[s.BENCHMARK]),
+                "Alpha": s.alpha_interval(returns_[s.STRATEGY], returns_[s.BENCHMARK], rf_),
+                "VLUE alpha": s.alpha_interval(returns_[s.VALUE], returns_[s.BENCHMARK], rf_),
+                "MTUM alpha": s.alpha_interval(returns_[s.MOMENTUM], returns_[s.BENCHMARK], rf_),
+            }
+            certainty_table = pd.DataFrame({
+                "Per year": [f"{c['Estimate']:+.2%}" for c in certainty.values()],
+                "95% range": [f"{c['Lower']:+.2%} to {c['Upper']:+.2%}" for c in certainty.values()],
+                "t-stat": [f"{c['t-statistic']:.2f}" for c in certainty.values()],
+                "Beyond luck?": ["Yes" if c["Lower"] > 0 or c["Upper"] < 0 else "No"
+                                  for c in certainty.values()],
+            }, index=list(certainty))
+            html(html_table(certainty_table))
+            gap = certainty["Return gap vs SPY"]
+            st.caption(
+                ("Return gap and alpha are for the strategy. The 95% range for the gap to SPY includes zero, so " if gap["Lower"] <= 0 <= gap["Upper"]
+                 else "Return gap and alpha are for the strategy. The 95% range for the gap to SPY excludes zero, so ")
+                + ("these years cannot show that the strategy is better or worse than SPY. "
+                   if gap["Lower"] <= 0 <= gap["Upper"] else "the difference is unlikely to be luck alone. ")
+                + "Ranges assume independent months, so read them as approximate.")
+
         with risk:
             left, right = st.columns(2, gap="large")
             with left:
@@ -504,11 +528,13 @@ with main_column:
             with right:
                 label("Do VLUE and MTUM diversify?")
                 raw, residual = s.factor_correlations(data, result.returns.index)
+                raw_low, raw_high = s.correlation_interval(raw, len(result.returns))
+                res_low, res_high = s.correlation_interval(residual, len(result.returns))
                 html('<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0.4rem">'
                      + card("Correlation", f"{raw:+.2f}", chip("raw returns"),
-                            "How closely the two ETFs move together, market moves included.")
+                            f"How closely the two ETFs move together, market moves included. 95% range {raw_low:+.2f} to {raw_high:+.2f}.")
                      + card("Correlation", f"{residual:+.2f}", chip("after removing the market"),
-                            "How the two move once the market's effect is taken out.")
+                            f"How the two move once the market's effect is taken out. 95% range {res_low:+.2f} to {res_high:+.2f}.")
                      + "</div>")
                 st.caption("Both ETFs rise and fall with the market, so their raw correlation is high. "
                            "Once the market is taken out, they tend to move in opposite directions, "
@@ -619,8 +645,16 @@ is traded back to its target, and every trade pays the transaction cost. No shor
 Beta = how much the portfolio moves with SPY. Alpha = return left after accounting for beta. Information
 ratio = return above SPY / tracking error.
 
-**Limits:** Only 12 years of data, no crisis as deep as 2008, and both ETFs are US stocks, so they fall
-together in a crash. Past returns do not guarantee future returns.
+**Who it is for:** Long-term private investors with a horizon of ten years or more, who can accept falls
+of 25% or more and years of trailing the S&P 500.
+
+**Measured how certain:** With about 12 years of monthly data, each average has a margin of error. The
+95% ranges under the Performance table show whether a result is clear or could be luck.
+
+**Limits:** Only 12 years of data and no crisis as deep as 2008. Both ETFs are US stocks, so they fall
+together in a crash. VLUE and MTUM were picked knowing they still exist today. SPY holds only large
+companies, while the ETFs also hold mid-sized ones. Taxes are ignored, and every trade is assumed at the
+month-end close. Past returns do not guarantee future returns.
 
 **Source:** Same calculations as the group notebook `{NOTEBOOK_NAME}`. Code and tests:
 [{GITHUB_URL.removeprefix("https://")}]({GITHUB_URL}).

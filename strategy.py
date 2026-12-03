@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
+from scipy import stats
 import yfinance as yf
 
 # --- Universe and fixed notebook settings -----------------------------------
@@ -151,7 +152,7 @@ def summary_statistics(returns, benchmark_returns, rf) -> dict:
         alpha_t_stat = np.nan
 
     return {
-        "Annualized avg. return": annual_return,
+        "Annualized avg. log return": annual_return,
         "CAGR": cagr,
         "Cumulative return": cumulative_return,
         "Annualized volatility": annual_volatility,
@@ -433,6 +434,34 @@ def factor_correlations(data: MarketData, index: pd.Index) -> tuple[float, float
     *_, value_residuals = alpha_beta(returns[VALUE], returns[BENCHMARK], rf)
     *_, momentum_residuals = alpha_beta(returns[MOMENTUM], returns[BENCHMARK], rf)
     return raw, value_residuals.corr(momentum_residuals)
+
+
+# --- How certain are the estimates? (notebook section 10.5) ---------------------
+def difference_interval(differences: pd.Series) -> dict:
+    """Annualized average of paired monthly differences with its standard error, 95% interval and t-stat."""
+    n = len(differences)
+    annual_mean = differences.mean() * PERIODS_PER_YEAR
+    standard_error = differences.std() / np.sqrt(n) * PERIODS_PER_YEAR
+    t_critical = stats.t.ppf(0.975, n - 1)
+    return {"Estimate": annual_mean, "Standard error": standard_error,
+            "Lower": annual_mean - t_critical * standard_error,
+            "Upper": annual_mean + t_critical * standard_error,
+            "t-statistic": annual_mean / standard_error}
+
+
+def alpha_interval(returns: pd.Series, benchmark_returns: pd.Series, rf: pd.Series) -> dict:
+    """Annualized alpha against the benchmark with its standard error and 95% interval (OLS)."""
+    regression = sm.OLS(returns - rf, sm.add_constant(benchmark_returns - rf)).fit()
+    lower, upper = regression.conf_int().iloc[0] * PERIODS_PER_YEAR
+    return {"Estimate": regression.params.iloc[0] * PERIODS_PER_YEAR,
+            "Standard error": regression.bse.iloc[0] * PERIODS_PER_YEAR,
+            "Lower": lower, "Upper": upper, "t-statistic": regression.tvalues.iloc[0]}
+
+
+def correlation_interval(correlation: float, n: int) -> tuple[float, float]:
+    """95% interval for a correlation from the Fisher transformation."""
+    z, standard_error = np.arctanh(correlation), 1 / np.sqrt(n - 3)
+    return float(np.tanh(z - 1.96 * standard_error)), float(np.tanh(z + 1.96 * standard_error))
 
 
 # --- Monte Carlo (notebook section 9) -----------------------------------------
