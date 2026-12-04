@@ -8,6 +8,7 @@ This file only draws the page.
 from __future__ import annotations
 
 import base64
+import hashlib
 from functools import lru_cache
 from html import escape
 from pathlib import Path
@@ -202,18 +203,24 @@ st.markdown(
 
 
 # --- Data and computation -----------------------------------------------------------
+# Fingerprint of the engine code. Passing it to every cached function means a change to strategy.py
+# clears old cached results instead of serving them to the new code.
+ENGINE = hashlib.sha1(Path(s.__file__).read_bytes()).hexdigest()[:12]
+
+
 @st.cache_data(ttl=24 * 3600, show_spinner="Downloading prices from Yahoo Finance and rates from FRED...")
-def load_data() -> s.MarketData:
+def load_data(engine: str = ENGINE) -> s.MarketData:
     return s.prepare_data(s.download_prices(), s.download_tbill())
 
 
 @st.cache_data(show_spinner="Running the backtest...", max_entries=64)
-def compute(_data: s.MarketData, settings: s.Settings) -> s.Result:
+def compute(_data: s.MarketData, settings: s.Settings, engine: str = ENGINE) -> s.Result:
     return s.run_strategy(_data, settings)
 
 
 @st.cache_data(show_spinner="Simulating 10,000 paths...", max_entries=32)
-def outlook(_result: s.Result, settings: s.Settings, years: int, initial: float, cautious: bool):
+def outlook(_result: s.Result, settings: s.Settings, years: int, initial: float, cautious: bool,
+            engine: str = ENGINE):
     return s.monte_carlo(_result, years=years, initial=initial, cautious=cautious)
 
 
@@ -401,13 +408,13 @@ with main_column:
     html(f'<div class="titlebar"><h1>Value &amp; Momentum</h1><span class="tag">{COURSE} · {GROUP}</span></div>')
 
     try:
-        data = load_data()
+        data = load_data(ENGINE)
     except Exception:
         st.error("The market data could not be downloaded from Yahoo Finance or FRED. "
                  "Please refresh the page in a minute.")
         st.stop()
 
-    result = compute(data, settings)
+    result = compute(data, settings, ENGINE)
     name = strategy_label(settings)
     stats = result.statistics
     ours, spy = stats[s.STRATEGY], stats[s.BENCHMARK]
@@ -579,7 +586,7 @@ with main_column:
             scenario = controls[2].segmented_control("Expected returns", ["Historical", "Cautious"],
                                                      default="Historical", required=True, key="mc_scenario", width="stretch",
                                                      help="Cautious halves the historical return above T-bills.")
-            summary, paths = outlook(result, settings, years, float(initial), scenario == "Cautious")
+            summary, paths = outlook(result, settings, years, float(initial), scenario == "Cautious", ENGINE)
             ours_mc = summary[s.STRATEGY]
             html('<div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + "".join([
                 card("Median outcome", f"{ours_mc['Median']:,.0f}",
