@@ -8,6 +8,7 @@ No Streamlit code lives in this module.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -53,18 +54,23 @@ STRATEGY = "Strategy"
 # --- Data -------------------------------------------------------------------
 def download_prices() -> pd.DataFrame:
     """Month-end adjusted close prices from Yahoo Finance (notebook section 3.1-3.2)."""
-    daily = yf.download(
-        TICKERS,
-        start=DATA_START,
-        end=DATA_END,
-        interval="1d",
-        auto_adjust=True,
-        actions=False,
-        progress=False,
-        threads=False,
-    )
-    if daily.empty:
-        raise RuntimeError("The Yahoo Finance download returned no data.")
+    # Yahoo Finance sometimes refuses a request, so try up to three times (as in the notebook)
+    for attempt in range(3):
+        daily = yf.download(
+            TICKERS,
+            start=DATA_START,
+            end=DATA_END,
+            interval="1d",
+            auto_adjust=True,
+            actions=False,
+            progress=False,
+            threads=False,
+        )
+        if not daily.empty and daily["Close"][TICKERS].notna().any().all():
+            break                                  # all three tickers arrived
+        time.sleep(5)
+    else:
+        raise RuntimeError("The Yahoo Finance download returned no data. Please reload in a minute.")
     return daily["Close"][TICKERS].resample("ME").last()
 
 
